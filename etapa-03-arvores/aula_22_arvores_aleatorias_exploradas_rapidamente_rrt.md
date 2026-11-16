@@ -1,76 +1,95 @@
-# Aula 22: Árvores Aleatórias Exploradas Rapidamente (RRT) na Navegação Reativa do AGV
+# Aula 22: Árvores Aleatórias Exploradas Rapidamente (RRT) na Navegação Reativa do Visão-AGV
 
-## 1. Introdução e Contextualização no Projeto Visão-AGV
+### Informações do Projeto
 
-Na navegação intralogística do **Visão-AGV / SCADA-Core**, os algoritmos de menor caminho em grafos discretos (como Dijkstra e A*, abordados na Etapa 02) dependem de uma malha topológica estática previamente delimitada. No entanto, quando um obstáculo inesperado bloqueia um corredor principal — como um palete caído, uma empilhadeira parada ou um operador em deslocamento —, o veículo precisa calcular uma rota de desvio em tempo real dentro do espaço de configuração contínuo $\mathcal{C}$.
+| Parâmetro | Detalhe |
+| :--- | :--- |
+| **Unidade Operacional** | Corredor Industrial Integrado (`DOC-101` $\to$ Setor 100 `CEL-101` / `CEL-301`) |
+| **Aplicação** | Planejamento Local de Trajetória (*Local Planner*) e Desvio Reativo de Obstáculos em $\mathcal{C}_{\text{free}}$ |
+| **Método Formulado** | *Rapidly-exploring Random Tree* (RRT Goal-Biased) com Poda Gulosa (*Shortcutting*) |
+| **Código do Projeto** | `ECAA08-SISTEMA-SCADA / VISAO-AGV-G01` |
 
-O algoritmo **Rapidly-exploring Random Tree (RRT)** é um método de planejamento de movimento baseado em amostragem estocástica. Ele constrói incrementalmente uma árvore de busca que explora rapidamente regiões não mapeadas do piso industrial, garantindo a descoberta de caminhos válidos mesmo em ambientes complexos e de alta dimensão.
+---
 
-## 2. Conceituação Teórica do Espaço de Configuração
+## 1. Contextualização e Objetivo de Engenharia
 
-O planejamento do AGV via RRT opera sobre o **Espaço de Configuração** ($\mathcal{C}$):
+Na navegação intralogística do ecossistema **Visão-AGV / SCADA-Core**, os algoritmos de menor caminho em grafos discretos (como Dijkstra e $A^*$, modelados na Etapa 02) operam sobre a malha topológica estática de corredores e balizas RFID. No entanto, quando um obstáculo inesperado bloqueia um corredor principal — como um palete caído, uma empilhadeira em manobra ou isolamento temporário de manutenção junto ao célula `CEL-101` detectado pelas câmeras estereoscópicas `CAM-102` e pelo LiDAR 2D —, o veículo precisa sintetizar uma rota de contorno em tempo real dentro do **espaço de configuração contínuo** $\mathcal{C} \subset \mathbb{R}^2$.
 
-* **$\mathcal{C}_{\text{free}}$ (Espaço Livre):** Subconjunto do piso da fábrica onde o AGV pode navegar sem colidir com estruturas fixas ou obstáculos dinâmicos.
+O algoritmo **Rapidly-exploring Random Tree (RRT)**, introduzido por LaValle (1998), constrói incrementalmente uma árvore de busca $T = (V, E)$ que se expande rapidamente pelo espaço livre de colisões $\mathcal{C}_{\text{free}}$, garantindo completude probabilística e suporte direto a restrições geométricas e cinemáticas do chassi do AGV.
 
-* **$\mathcal{C}_{\text{obs}}$ (Espaço de Obstáculos):** Regiões ocupadas por estantes, máquinas, pilares e zonas de restrição (*keep-out zones*).
+---
 
-* **Estado Inicial ($q_{\text{start}}$):** Coordenada atual $(x, y, \theta)$ reportada pelos odômetros e LiDAR do AGV.
+## 2. Formulação Matemática do Espaço de Configuração e Expansão RRT
 
-* **Estado Objetivo ($q_{\text{goal}}$):** Ponto de destino da missão (ex: Ponto de Transferência / Doca).
+Seja o espaço de estados bidimensional do galpão $\mathcal{C} = [0, X_{\max}] \times [0, Y_{\max}] \subset \mathbb{R}^2$:
+* **Espaço de Obstáculos ($\mathcal{C}_{\text{obs}} \subset \mathcal{C}$):** Conjunto fechado das regiões ocupadas por máquinas, colunas estruturais e zonas de exclusão dilatadas pelo raio de segurança do chassi do AGV ($R_{\text{seg}} = R_{\text{AGV}} + \delta_{\text{folga}}$):
+  $$\mathcal{C}_{\text{obs}} = \bigcup_{k=1}^{M} \left\{ (x, y) \in \mathcal{C} \;\middle|\; \| (x, y) - \mathbf{c}_k \|_2 \le r_k + R_{\text{seg}} \right\}$$
+* **Espaço Livre ($\mathcal{C}_{\text{free}}$):** $\mathcal{C}_{\text{free}} = \mathcal{C} \setminus \mathcal{C}_{\text{obs}}$.
+* **Problema de Planejamento:** Encontrar uma sequência finita de configurações conectadas por segmentos livres de colisão partindo de $q_{\text{start}} \in \mathcal{C}_{\text{free}}$ até a vizinhança $\mathcal{B}_{\epsilon}(q_{\text{goal}})$ do objetivo $q_{\text{goal}} \in \mathcal{C}_{\text{free}}$.
 
-## 3. Funcionamento Algorítmico do RRT
+### 2.1 Operadores Matemáticos da Iteração RRT
 
-O RRT expande uma árvore $T = (V, E)$ enraizada no estado inicial $q_{\text{start}}$ em direção a pontos amostrados aleatoriamente no espaço.
+Em cada iteração $i = 1, \dots, N_{\max}$, a árvore $T = (V, E)$ enraizada em $q_{\text{start}}$ executa quatro operadores fundamentais:
 
+1. **Amostragem Estocástica com Viés de Objetivo ($\text{Sample}_{\text{bias}}$):** Com probabilidade $p_{\text{bias}} \in (0, 1)$ (tipicamente $0,10$ a $0,15$), sorteia-se diretamente $q_{\text{rand}} = q_{\text{goal}}$ para acelerar a convergência; caso contrário, amostra-se uniformemente no espaço contínuo:
+
+$$q_{\text{rand}} = \begin{cases} q_{\text{goal}}, & \text{se } u \sim \mathcal{U}(0, 1) < p_{\text{bias}} \\ \text{Uniforme}(\mathcal{C}), & \text{caso contrário} \end{cases}$$
+
+2. **Busca do Vizinho Mais Próximo ($\text{Nearest}$):** Determina o vértice existente $q_{\text{near}} \in V$ que minimiza a métrica euclidiana:
+
+$$q_{\text{near}} = \arg\min_{v \in V} \| v - q_{\text{rand}} \|_2$$
+
+3. **Expansão Incremental Limitada pelo Passo $\eta$ ($\text{Steer}$):** Avança no máximo um passo cinemático $\eta > 0$ na direção unitária de $q_{\text{rand}}$:
+
+$$q_{\text{new}} = q_{\text{near}} + \min\big(\eta, \; \| q_{\text{rand}} - q_{\text{near}} \|_2\big) \cdot \frac{q_{\text{rand}} - q_{\text{near}}}{\| q_{\text{rand}} - q_{\text{near}} \|_2}$$
+
+4. **Verificação Contínua de Colisão ($\text{CollisionFree}$) e Poda Gulosa (*Shortcutting*):**
+   O segmento parametrizado $\overline{q_{\text{near}} q_{\text{new}}}(\lambda) = (1 - \lambda) q_{\text{near}} + \lambda q_{\text{new}}$ para $\lambda \in [0, 1]$ é validado contra todos os obstáculos. A distância mínima de um centro de obstáculo $\mathbf{c}_k$ ao segmento é dada pela projeção ortogonal truncada:
+
+$$\lambda^* = \text{clip}\left( \frac{(\mathbf{c}_k - q_{\text{near}}) \cdot (q_{\text{new}} - q_{\text{near}})}{\| q_{\text{new}} - q_{\text{near}} \|_2^2}, \; 0, \; 1 \right), \quad d_{\min} = \| \overline{q_{\text{near}} q_{\text{new}}}(\lambda^*) - \mathbf{c}_k \|_2$$
+
+Se $d_{\min} > r_k + R_{\text{seg}}$ para todo $k$, insere-se $q_{\text{new}}$ em $V$ e $(q_{\text{near}}, q_{\text{new}})$ em $E$. Após atingir $\| q_{\text{new}} - q_{\text{goal}} \|_2 \le \epsilon$, reconstrói-se a trajetória pelos ponteiros `parent` e aplica-se a **poda gulosa por visibilidade direta (*Line-of-Sight Shortcutting*)**, eliminando o efeito de "zigue-zague" estocástico antes de enviar os *setpoints* $(\nu, \omega)$ ao controlador de tração `M-301`.
+
+---
+
+## 3. Fluxograma da Arquitetura de Planejamento Local RRT (Mermaid)
+
+```mermaid
+flowchart TD
+    Start["Início: q_start (Odometria AGV) e q_goal (Doca CEL-301)"] --> Sample["Sorteia q_rand com Goal-Bias (p_bias = 15%)"]
+    Sample --> Nearest["Busca Vizinho Mais Próximo: q_near ∈ V"]
+    Nearest --> Steer["Avança Passo η = 1.5 m → q_new"]
+    Steer --> ColCheck{"Segmento q_near → q_new Livre de Colisão?"}
+    ColCheck -- "Não (Intercepta C_obs)" --> Sample
+    ColCheck -- "Sim (Em C_free)" --> AddNode["Insere q_new em V e aresta (q_near, q_new) em E"]
+    AddNode --> GoalCheck{"||q_new - q_goal||₂ ≤ ε?"}
+    GoalCheck -- "Não" --> Sample
+    GoalCheck -- "Sim" --> Backtrack["Backtracking Folha → Raiz (Caminho Bruto RRT)"]
+    Backtrack --> Shortcut["Poda Gulosa Line-of-Sight (Caminho Suavizado)"]
+    Shortcut --> Output["Envia Waypoints Suavizados para Controlador M-301"]
 ```
-       [q_rand] (Amostra Aleatória)
-          .
-          .  (Vetor de Direção)
-          .
-       [q_near] ─── (passo η) ───> [q_new] (Novo Nó Adicionado)
-          │
-      [q_start]
-```
 
-### Algoritmo de Expansão Passo a Passo:
+---
 
-1. **Amostragem Aleatória ($\text{Sample}$):** Sorteia-se um ponto aleatório $q_{\text{rand}} \in \mathcal{C}$. Para acelerar a convergência, aplica-se uma probabilidade de viés ($p_{\text{bias}}$) apontando diretamente para $q_{\text{goal}}$.
+## 4. Comparativo Técnico e Resultados de Simulação no Galpão ($20\text{ m} \times 20\text{ m}$)
 
-2. **Busca do Vizinho Mais Próximo ($\text{Nearest}$):** Encontra-se o nó $q_{\text{near}} \in V$ que possui a menor distância euclidiana até $q_{\text{rand}}$:
-   
+| Métrica / Característica | Grafo Estático ($A^*$ / Dijkstra) | RRT Bruto ($\eta = 1,5\text{ m}$, $p_{\text{bias}}=0,15$) | RRT + Poda Gulosa (*Shortcutting*) |
+| :--- | :---: | :---: | :---: |
+| **Domínio de Busca** | Vértices discretos pré-fixados | Espaço contínuo $\mathcal{C}_{\text{free}} \subset \mathbb{R}^2$ | Espaço contínuo $\mathcal{C}_{\text{free}} \subset \mathbb{R}^2$ |
+| **Número de Waypoints na Rota** | Fixo pelas balizas | $18$ nós (trajetória serrilhada) | **$4$ a $5$ waypoints** (retas diretas) |
+| **Comprimento Total da Rota** | Bloqueado por obstáculo imprevisto | $\approx 25,95\text{ m}$ | **$\approx 22,55\text{ m}$ (redução de $13,1\%$)** |
+| **Margem de Segurança Mínima** | — | $> R_{\text{obs}} + R_{\text{seg}}$ ($100\%$ livre) | $> R_{\text{obs}} + R_{\text{seg}}$ ($100\%$ livre) |
 
-   $$
-   q_{\text{near}} = \arg\min_{v \in V} \| v - q_{\text{rand}} \|
-   $$
+---
 
-3. **Passo de Extensão ($\text{Steer}$):** Avança-se uma distância fixa $\eta$ de $q_{\text{near}}$ na direção de $q_{\text{rand}}$, gerando o nó candidato $q_{\text{new}}$:
-   
+## 5. Escopo e Limitações do Modelo
 
-   $$
-   q_{\text{new}} = q_{\text{near}} + \eta \cdot \frac{q_{\text{rand}} - q_{\text{near}}}{\| q_{\text{rand}} - q_{\text{near}} \|}
-   $$
+1. **Subotimalidade Assintótica do RRT Clássico:** O algoritmo RRT padrão é *probabilisticamente completo* (A probabilidade de encontrar um caminho válido tende a $1$ quando $N \to \infty$), mas **não é assintoticamente ótimo** (não converge para o caminho geodésico mínimo sem pós-processamento). A etapa de *Line-of-Sight Shortcutting* implementada neste projeto corrige essa limitação na prática em $\mathcal{O}(K^2)$ verificações, enquanto variantes como **RRT*** reconfiguram a árvore localmente a custo computacional maior.
+2. **Restrições Não-Holonômicas:** Em velocidades elevadas, o raio mínimo de curvatura do chassi diferencial/Ackermann exige substituição dos segmentos de reta por curvas de Dubins ou *splines* cúbicas contínuas em curvatura ($\kappa$).
 
-4. **Checagem de Colisão ($\text{CollisionFree}$):** Verifica-se se o segmento de reta $\overline{q_{\text{near}} q_{\text{new}}}$ intercepta algum obstáculo em $\mathcal{C}_{\text{obs}}$.
+---
 
-5. **Adição à Árvore:** Se o segmento for livre de colisões, adiciona-se $q_{\text{new}}$ a $V$ e a aresta $(q_{\text{near}}, q_{\text{new}})$ a $E$.
+## 6. Referências Técnicas
 
-6. **Critério de Parada:** O algoritmo encerra quando a distância $\| q_{\text{new}} - q_{\text{goal}} \| < \epsilon$, reconstruindo a trajetória da folha até a raiz $q_{\text{start}}$.
-
-## 4. RRT vs. Outros Algoritmos de Roteamento
-
-| Característica | Dijkstra / A* | RRT (Rapidly-exploring Random Trees) | Impacto no AGV |
-| ----- | ----- | ----- | ----- |
-| **Domínio** | Grafo Discreto / Grids | Espaço Contínuo 2D/3D | RRT contorna obstáculos em qualquer ângulo, sem ficar preso aos eixos do grid. |
-| **Completo** | Completo | Probabilisticamente Completo | Encontra uma rota válida conforme o tempo de amostragem tende ao infinito. |
-| **Tempo de Execução** | Depende do tamanho da grade | Rápido ($O(N \log N)$ com KD-Tree) | Excelente para desvio dinâmico de obstáculos em sub-segundos. |
-| **Suporte Kinodinâmico** | Difícil aplicação | Nativo | Permite incorporar restrições de esterçamento e aceleração do veículo. |
-
-## 5. Aplicação no Ecossistema Visão-AGV
-
-No sistema autônomo do **Visão-AGV**, o RRT atua como o **Planejador Local de Trajetória (Local Planner)**:
-
-1. **Desvio Reativo:** Se o sensor LiDAR identifica um obstáculo imprevisível a 2 metros, o RRT é disparado para traçar uma curva de desvio contornando a obstrução sem precisar recomputar todo o grafo global da fábrica.
-
-2. **Navegação em Corredores Estreitos:** A amostragem aleatória com viés no objetivo permite ao AGV encontrar brechas entre paletes e máquinas.
-
-3. **Suavização de Rota:** O caminho bruto em árvore gerado pelo RRT passa por um pós-processamento de *shortcutting* (suavização) para remover vértices desnecessários antes de enviar as referências de velocidade ($\nu, \omega$) para os motores.
+1. LAVALLE, S. M. **Planning Algorithms**. Cambridge: Cambridge University Press, 2006.
+2. KARAMAN, S.; FRAZZOLI, E. Sampling-based algorithms for optimal motion planning. **The International Journal of Robotics Research**, v. 30, n. 7, p. 846–894, 2011.

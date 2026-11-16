@@ -1,75 +1,111 @@
-# Aula 25: Árvores de Comportamento (Behavior Trees) na Arquitetura Autônoma do Visão-AGV
+# Aula 25: Árvores de Comportamento (*Behavior Trees*) na Arquitetura Autônoma do Visão-AGV
 
-## 1. Contextualização e Motivação no Projeto Visão-AGV
+### Informações do Projeto
 
-À medida que o robô **Visão-AGV** lida com múltiplos objetivos dinâmicos — como seguir caminhos de roteamento, monitorar a carga da bateria, desviar de obstáculos não mapeados e responder a sinais de emergência do SCADA —, a lógica de controle embarcada torna-se complexa.
-
-Historicamente, Máquinas de Estados Finitos (FSM - *Finite State Machines*) eram utilizadas para alternar comportamentos. Contudo, em sistemas robóticos avançados, as FSMs apresentam problemas de escalabilidade e alto acoplamento: adicionar um novo estado de emergência exige alterar dezenas de transições manuais, tornando o código propenso a erros.
-
-A **Árvore de Comportamento (Behavior Tree - BT)** é uma estrutura de dados hierárquica baseada em árvores binárias/n-árias que substitui as FSMs na robótica móvel. Ela oferece:
-
-* **Modularidade Extrema:** Novos comportamentos de segurança podem ser inseridos como sub-árvores sem alterar os nós existentes.
-
-* **Reatividade em Tempo Real:** A árvore é reavaliada recursivamente a cada ciclo de controle do microcontrolador (ex: a 50 Hz).
-
-* **Manutenibilidade:** Separação clara entre condições de teste (sensores) e ações (motores/atuadores).
-
-## 2. Estrutura e Mecânica de Execução das Behavior Trees
-
-Uma Árvore de Comportamento é executada através da emissão periódica de um sinal de varredura chamado **Tick**, que parte do nó raiz e percorre os filhos de acordo com regras lógicas rígidas.
-
-Cada nó da árvore retorne obrigatoriamente um de três estados operacionais:
-
-1. **`SUCCESS` (Sucesso):** O objetivo do nó foi concluído com exito.
-
-2. **`FAILURE` (Falha):** O nó não conseguiu cumprir sua condição ou ação.
-
-3. **`RUNNING` (Em Execução):** A ação está sendo processada e requer mais tempo de CPU/motores nos próximos *ticks*.
+| Parâmetro | Detalhe |
+| :--- | :--- |
+| **Unidade Operacional** | Controlador Embarcado do Veículo Autônomo `Visão-AGV` ($50\text{ Hz}$) & Supervisor `SCADA-Core` |
+| **Aplicação** | Orquestração Reativa Hierárquica de Segurança (`ESD-200`), Energia (`BT-201`), Desvio (`RRT`) e Missão |
+| **Método Formulado** | *Behavior Trees* (BT) com Quadro de Memória Compartilhada (*Blackboard*) e Varredura por *Tick* |
+| **Código do Projeto** | `ECAA08-SISTEMA-SCADA / VISAO-AGV-G01` |
 
 ---
 
-### Tipos de Nós em uma Behavior Tree
+## 1. Contextualização e Superação das Máquinas de Estados Finitos (FSM)
 
+Na operação autônoma do **Visão-AGV** pelos Setores 100, 200 e 300 da planta industrial, o controlador embarcado precisa arbitrar múltiplas tarefas concorrentes e preemptivas a uma frequência de varredura de $50\text{ Hz}$ ($\Delta t = 20\text{ ms}$):
+1. Monitorar intertravamentos de segurança (`ESD-200`/`ESD-200`, colisão LiDAR/câmera `CAM-102` e alarme de gás tóxico `VIB-201`).
+2. Gerenciar o estado de carga (*State of Charge* — SoC) da bateria `BT-201`.
+3. Contornar obstáculos inesperados via planejador local `RRT` (Aula 22).
+4. Seguir o operador humano no modo colaborativo *Follow-Me* (`CAM-102`) ou navegar sobre a trilha óptica (`CAM-101`).
+
+Em uma **Máquina de Estados Finitos (FSM)** tradicional com $N$ estados, a adição de novas regras de segurança exige transições cruzadas entre todos os pares de estados, escalando em complexidade quadrática $\mathcal{O}(N^2)$ (*state & transition explosion*). As **Árvores de Comportamento (*Behavior Trees* — BT)**, padrão da indústria robótica moderna (ROS 2 `Nav2` / `BehaviorTree.CPP`), substituem a malha de transições por uma **árvore hierárquica acíclica modular** onde cada subárvore é autocontida e a prioridade é definida estritamente pela ordem topológica esquerda-direita.
+
+---
+
+## 2. Formulação Matemática e Semântica Operacional das Behavior Trees
+
+Uma *Behavior Tree* é uma árvore enraizada ordenada $T = (V, E, \tau)$, avaliada periodicamente por um sinal de relógio denominado **Tick** que se propaga da raiz às folhas. Cada nó $v \in V$ implementa uma função de transição de estado sobre o *Blackboard* (memória compartilhada $\mathcal{B}$) e retorna um valor no conjunto ternário:
+
+$$\mathcal{S}_{\text{BT}} = \{\texttt{SUCCESS}, \; \texttt{FAILURE}, \; \texttt{RUNNING}\}$$
+
+### 2.1 Operadores Algébricos dos Nós de Controle (Composites)
+
+Seja uma lista ordenada de $m$ nós filhos $(c_1, c_2, \dots, c_m)$:
+
+1. **Nó Seletor / Fallback (`?` — Disjunção Priorizada Curto-Circuitada):** Avalia os filhos sequencialmente da esquerda ($c_1$, maior prioridade) para a direita ($c_m$, menor prioridade). Retorna imediatamente ao encontrar o primeiro filho que **não falhe** (`SUCCESS` ou `RUNNING`):
+
+$$\text{Selector}(c_1, \dots, c_m) = \begin{cases}
+\texttt{SUCCESS}, & \text{se } \exists k \in \{1..m\} : S(c_k) = \texttt{SUCCESS} \land \forall j < k, S(c_j) = \texttt{FAILURE} \\
+\texttt{RUNNING}, & \text{se } \exists k \in \{1..m\} : S(c_k) = \texttt{RUNNING} \land \forall j < k, S(c_j) = \texttt{FAILURE} \\
+\texttt{FAILURE}, & \text{se } \forall j \in \{1..m\}, \; S(c_j) = \texttt{FAILURE}
+\end{cases}$$
+
+2. **Nó Sequência (`→` — Conjunção Ordenada Curto-Circuitada):** Avalia os filhos da esquerda para a direita exigindo sucesso em cada etapa pré-requisito. Aborta imediatamente se qualquer filho retornar `FAILURE` ou aguarda em `RUNNING`:
+
+$$\text{Sequence}(c_1, \dots, c_m) = \begin{cases}
+\texttt{FAILURE}, & \text{se } \exists k \in \{1..m\} : S(c_k) = \texttt{FAILURE} \land \forall j < k, S(c_j) = \texttt{SUCCESS} \\
+\texttt{RUNNING}, & \text{se } \exists k \in \{1..m\} : S(c_k) = \texttt{RUNNING} \land \forall j < k, S(c_j) = \texttt{SUCCESS} \\
+\texttt{SUCCESS}, & \text{se } \forall j \in \{1..m\}, \; S(c_j) = \texttt{SUCCESS}
+\end{cases}$$
+
+3. **Nós Folha (*Execution Nodes*):**
+   * **Condição (`Condition`):** Predicado booleano puro sobre leituras de sensores ISA-5.1 no *Blackboard* $\mathcal{B}$, livre de efeitos colaterais, retornando apenas $\{\texttt{SUCCESS}, \texttt{FAILURE}\}$ em $\mathcal{O}(1)$.
+   * **Ação (`Action`):** Comando enviado aos atuadores (`M-301`, freio eletromagnético, sirene `ALM-101`), retornando `RUNNING` enquanto a manobra física progride, `SUCCESS` ao concluir ou `FAILURE` se inviável.
+
+---
+
+## 3. Topologia Completa da Behavior Tree do Visão-AGV (Mermaid)
+
+```mermaid
+graph TD
+    Root["[ ? ] Root Selector (Arbitragem Global a 50 Hz)"]
+
+    Root --> SeqP1["[ → ] P1: Emergência e Segurança Crítica"]
+    Root --> SeqP2["[ → ] P2: Gerenciamento Crítico de Bateria"]
+    Root --> SeqP3["[ → ] P3: Desvio Local Reativo (RRT)"]
+    Root --> SeqP4["[ → ] P4: Modo Colaborativo Follow-Me"]
+    Root --> SeqP5["[ → ] P5: Navegação Nominal de Missão"]
+
+    SeqP1 --> CondP1["( Cond ) ESD-200 == 1 OR Dist_LiDAR < 0.40 m OR VIB-201 ≥ 7.5 mm/s?"]
+    SeqP1 --> ActP1["[ Action ] Acionar Freio M-301 + Alarme ALM-101 (SUCCESS)"]
+
+    SeqP2 --> CondP2["( Cond ) SoC Bateria BT-201 < 15%?"]
+    SeqP2 --> ActP2["[ Action ] Navegar para Estação Base ST-01 (RUNNING/SUCCESS)"]
+
+    SeqP3 --> CondP3["( Cond ) Obstáculo no Corredor (0.40 m ≤ Dist < 1.50 m)?"]
+    SeqP3 --> ActP3["[ Action ] Executar Trajetória Local RRT (RUNNING/SUCCESS)"]
+
+    SeqP4 --> CondP4["( Cond ) Operador Detectado por CAM-102 (Follow-Me)?"]
+    SeqP4 --> ActP4["[ Action ] Seguir Operador a 1.2 m (RUNNING)"]
+
+    SeqP5 --> CondP5["( Cond ) Trilha Óptica CAM-101 Visível e Missão Ativa?"]
+    SeqP5 --> ActP5["[ Action ] Seguir Waypoints da Missão (RUNNING/SUCCESS)"]
 ```
-                       [ Raiz (Fallback / Sequence) ]
-                                /          \
-             [ Decorador: Bateria? ]     [ Seletor de Ação ]
-                      /                       /           \
-           (Ação: Ir para Recarga)   (Sub-árvore Desvio) (Ação: Seguir Rota)
-```
 
-#### A. Nós de Controle (Control Nodes - Internos)
+---
 
-* **Seletor / Fallback (`?`):** Executa os filhos da esquerda para a direita. Se um filho retornar `SUCCESS` ou `RUNNING`, o Seletor para a avaliação e retorna esse mesmo estado imediatamente. Só retorna `FAILURE` se **todos** os seus filhos falharem. (Funciona como a porta lógica *OR*).
+## 4. Matriz de Preempção Determinística em 6 Cenários de Campo
 
-* **Sequência (`->`):** Executa os filhos da esquerda para a direita. Se um filho retornar `FAILURE`, a Sequência para e retorna `FAILURE`. Só retorna `SUCCESS` quando **todos** os filhos retornarem `SUCCESS`. (Funciona como a porta lógica *AND*).
+| Tick | Cenário Operacional Injetado no *Blackboard* | Ramo Ativado (Preempção) | Estado Retornado pela Raiz | Comando no Motor `M-301` |
+| :---: | :--- | :--- | :---: | :--- |
+| **1** | Operação nominal (Trilha OK, $SoC = 82\%$, Livre) | **P5:** `Navegação Nominal` | `RUNNING` | Velocidade Nominal ($1,2\text{ m/s}$) |
+| **2** | Operador entra no campo da `CAM-102` (Modo *Follow-Me*) | **P4:** `Follow-Me` (preempta P5) | `RUNNING` | Rastreamento Visual ($0,8\text{ m/s}$) |
+| **3** | Palete detectado a $0,95\text{ m}$ no corredor | **P3:** `Desvio RRT` (preempta P4 e P5) | `RUNNING` | Contorno Cinemático RRT |
+| **4** | Bateria `BT-201` cai para $12\%$ ($< 15\%$) | **P2:** `Recarga Crítica` (preempta P3..P5) | `RUNNING` | Rota Direta p/ `ST-01` |
+| **5** | Emergência `ESD-200` ou Obstáculo a $0,25\text{ m}$ | **P1:** `Segurança SIS` (preempta TODOS) | `SUCCESS` (Intertravado) | **Freio Travado ($0,0\text{ m/s}$)** |
+| **6** | Perda total de referência visual (`CAM-101` = False) | Todos os ramos retornam `FAILURE` | `FAILURE` (*Safe Stop*) | Parada Segura por Falha de Sensor |
 
-#### B. Nós Folha (Leaf Nodes - Executores)
+---
 
-* **Condição (Condition):** Testa um valor numérico ou booleano lido dos sensores (ex: `Bateria < 15%?`, `Obstáculo a 0.5m?`). Retorna instantaneamente `SUCCESS` ou `FAILURE`.
+## 5. Escopo e Limitações do Modelo
 
-* **Ação (Action):** Interage diretamente com os atuadores do AGV (ex: `Calcular RRT`, `Publicar Velocidade (v, w)`, `Acionar Buzzer`). Pode retornar `RUNNING` enquanto o movimento estiver acontecendo.
+1. **Custo de Travessia por Tick vs. Árvores orientadas a Eventos:** Na formulação clássica, cada *Tick* reavalia a árvore desde a raiz. Como nossa árvore embarcada possui apenas $11$ nós, a varredura consome $< 5\text{ }\mu\text{s}$ (fração desprezível do ciclo de $20\text{ ms}$ a $50\text{ Hz}$). Em árvores gigantescas com centenas de nós, utiliza-se *Event-Driven Behavior Trees* com nós observadores no *Blackboard*.
+2. **Preempção Abrupta de Ações (`RUNNING`):** Quando um ramo prioritário (ex.: P1 ou P2) preempta uma ação `RUNNING` de menor prioridade (ex.: P3 ou P5), o motor de execução deve invocar o método `halt()` do nó interrompido para limpar estados intermediários de controladores PID.
 
-#### C. Nós Decoradores (Decorator Nodes)
+---
 
-* Modificam o resultado do nó filho (ex: Inversor `NOT`, Limitador de Tentativas, Repetidor).
+## 6. Referências Técnicas
 
-## 3. A Árvore de Comportamento do Visão-AGV
-
-A arquitetura de controle do nosso veículo autônomo é modelada conforme a seguinte hierarquia de prioridades (da esquerda para a direita):
-
-1. **Prioridade 1 (Segurança Crítica):** Parada imediata em caso de botão de emergência acionado ou detecção de colisão iminente via LiDAR.
-
-2. **Prioridade 2 (Gerenciamento de Energia):** Se o nível de bateria for crítico, abortar a missão atual e navegar em direção à Estação de Recarga (`ST-01_Base`).
-
-3. **Prioridade 3 (Desvio Dinâmico de Obstáculos):** Se um obstáculo bloquear o corredor principal, acionar o planejador local (RRT - Aula 22).
-
-4. **Prioridade 4 (Navegação Nominal):** Seguir a sequência de *waypoints* do plano de missão enviado pelo supervisor SCADA.
-
-## 4. Vantagens no Ecossistema Visão-AGV / SCADA-Core
-
-* **Tratamento de Exceções Determinístico:** A estrutura em sub-árvores garante que a segurança sempre se sobreponha à missão de entrega, eliminando travamentos de código.
-
-* **Integração com ROS 2 (Nav2):** O padrão *Behavior Tree* é o padrão mundial adotado pela pilha de navegação robótica `BehaviorTree.CPP` do ROS 2, alinhando o projeto com as melhores práticas industriais.
-
-* **Facilidade de Auditoria:** O supervisor SCADA pode registrar o estado de cada nó (`SUCCESS`, `FAILURE`, `RUNNING`) em tempo real, permitindo aos engenheiros visualizar exatamente por que o AGV tomou uma decisão específica em determinado segundo.
+1. COLLEDANCHISE, M.; ÖGREN, P. **Behavior Trees in Robotics and AI: An Introduction**. Boca Raton: CRC Press, 2018.
+2. MACENSKI, S. et al. The Marathon 2: A Navigation System (ROS 2 Nav2 with Behavior Trees). **IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)**, 2020.
