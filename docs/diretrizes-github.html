@@ -26,7 +26,8 @@
         <li><a href="index.html">🏠 Início</a></li>
         <li><a href="etapa-01-logica.html">⚡ Etapa 01: Lógica</a></li>
         <li><a href="etapa-02-grafos.html">🕸️ Etapa 02: Grafos AGV</a></li>
-        <li><a href="planta-quimica.html">🏭 Layout Galpão</a></li>
+        <li><a href="etapa-03-arvores.html">🌲 Etapa 03: Árvores</a></li>
+        <li><a href="planta-industrial.html">🏭 Layout Galpão</a></li>
         <li><a href="diretrizes-github.html" class="active">🐙 GitHub & 5W2H</a></li>
       </ul>
       <div class="nav-controls">
@@ -73,19 +74,21 @@
         <div class="card">
           <h4 style="color: var(--primary-light); margin-bottom: 0.75rem;">📂 Árvore de Diretórios do Repositório</h4>
           <pre style="margin: 0; font-size: 0.8rem;"><code>Projeto-ECAA08/
-├── README.md                  # Visão geral do Visão-AGV (Follow-Me)
+├── README.md                  # Proposta e Etapas do Visão-AGV (Aulas 01-32)
 ├── index.html                 # Portal principal de acesso rápido
 ├── docs/                      # Portal Web GitHub Pages e Simuladores
 │   ├── index.html             # Home do Portal SCADA-Core / Visão-AGV
 │   ├── etapa-01-logica.html   # 15 Slides + Simulador Etapa 01 + Aulas 01-10
 │   ├── etapa-02-grafos.html   # 10 Slides + Emulador Grafos AGV + Aulas 11-18
-│   ├── planta-quimica.html    # Layout Galpão NPK, P&ID e Catálogo ISA-5.1
+│   ├── planta-industrial.html    # Layout Galpão, P&ID e Catálogo ISA-5.1
 │   ├── diretrizes-github.html # Governança Git e Matriz 5W2H
 │   ├── diagrama_agv.png       # Diagrama P&ID Oficial (Setor 300)
 │   ├── css/styles.css         # Design System Industrial Dark/Light
 │   └── js/                    # Motores de Simulação (main.js & etapa-02)
 ├── etapa-01-logica/           # Notebooks (.ipynb) e Memoriais (.md) Aulas 01-10
-└── etapa-02-grafos/           # Notebooks (.ipynb) e Algoritmos Aulas 11-18</code></pre>
+├── etapa-02-grafos/           # Notebooks (.ipynb) e Algoritmos Aulas 11-18
+├── etapa-03-arvores/          # Notebooks (.ipynb) e Memoriais (.md) Aulas 19-28
+└── etapa-04-relacoes/         # Relações, Warshall/Hopcroft e Fuzzy Aulas 29-32</code></pre>
         </div>
       </div>
     </section>
@@ -174,7 +177,7 @@
             <tr>
               <td><strong>Etapa 01 • Aulas 08–10</strong><br><small>Sistema Especialista</small></td>
               <td>Base de conhecimento <code>R-01</code> a <code>R-06</code> e motor híbrido <em>Forward/Backward Chaining</em>.</td>
-              <td>Diagnosticar causa-raiz em tempo real (colisão, queda Wi-Fi, vazamento $\text{NH}_3$, BMS).</td>
+              <td>Diagnosticar causa-raiz em tempo real (colisão, queda Wi-Fi, vazamento $V_{\text{rms}}$, BMS).</td>
               <td><code>etapa-01-logica/08</code> a <code>10</code> + <code>docs/etapa-01-logica.html</code></td>
               <td>Módulo 1 (Aulas 08–10)</td>
               <td>Vinicius Kody & Vinicius Resende</td>
@@ -183,7 +186,7 @@
             <tr>
               <td><strong>Etapa 02 • Aulas 11–14</strong><br><small>Grafos, Matrizes & Dijkstra</small></td>
               <td>Dígrafo $G=(V,E,W)$ do galpão, balanço $B \cdot \vec{Q} = \vec{S}$, buscas BFS/DFS e menor rota via Dijkstra.</td>
-              <td>Encontrar a rota ótima de $85\text{ m}$ entre <code>ST-01</code> e <code>DEP-401</code> minimizando descarga da bateria.</td>
+              <td>Encontrar a rota ótima de $46{,}0\text{ m}$ entre <code>ST-01</code> e <code>DEP-401</code> minimizando descarga da bateria.</td>
               <td><code>etapa-02-grafos/11</code> a <code>14 (.ipynb)</code></td>
               <td>Módulo 2 (Aulas 11–14)</td>
               <td>Luiz Fellipi & Daniel Melo</td>
@@ -198,6 +201,24 @@
               <td>Vinicius Kody & Vinicius Resende</td>
               <td>Hierholzer $O(|E|)$ + 2-Opt + Kahn $O(|V|+|E|)$ + Emulador Web.</td>
             </tr>
+            <tr>
+              <td><strong>Etapa 03 • Aulas 19–28</strong><br><small>Árvores, RRT, BT & Diagnóstico</small></td>
+              <td>MST (Kruskal/Prim), Huffman, BST, RRT contínuo, STP/RSTP, Redes de Petri, Behavior Trees, KD-Trees e Árvores de Decisão.</td>
+              <td>Comprimir telemetria, planejar desvios contínuos, evitar deadlocks na frota e diagnosticar saúde do AGV.</td>
+              <td><code>etapa-03-arvores/aula_19</code> a <code>27 (.ipynb / .md)</code></td>
+              <td>Módulo 3 (Aulas 19–28)</td>
+              <td>Todos os 4 integrantes</td>
+              <td>Union-Find, Huffman, RRT, KD-Tree $O(\log n)$, ID3/CART.</td>
+            </tr>
+            <tr>
+              <td><strong>Etapa 04 • Aulas 29–32</strong><br><small>Relações, Warshall & Fuzzy</small></td>
+              <td>Ordenação Topológica (Ordem Parcial / Hasse), Algoritmo de Warshall / Hopcroft e Composição de Relações Fuzzy.</td>
+              <td>Modelar precedência operacional, fecho transitivo de alcançabilidade e controle nebuloso do AGV.</td>
+              <td><code>etapa-04-relacoes/</code></td>
+              <td>Módulo 4 (Aulas 29–32)</td>
+              <td>Todos os 4 integrantes</td>
+              <td>Matrizes Booleanas $O(|V|^3)$ e Inferência Max-Min / Max-Produto.</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -205,7 +226,7 @@
 
     <!-- NAVEGAÇÃO -->
     <div style="display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
-      <a href="planta-quimica.html" class="btn btn-outline">← Layout Galpão & P&ID</a>
+      <a href="planta-industrial.html" class="btn btn-outline">← Layout Galpão & P&ID</a>
       <a href="index.html" class="btn btn-primary">Voltar à Página Principal 🏠</a>
     </div>
 

@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Etapa 03: Estruturas em Árvore, RRT, Behavior Trees & Diagnóstico AGV | Visão-AGV / SCADA-Core</title>
+  <link rel="icon" type="image/x-icon" href="https://transparencia.unifei.edu.br/wp-content/uploads/2023/09/cropped-simbolo_RGB-32x32.png" />
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+  
+  <!-- MathJax 3 for LaTeX equations -->
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  
+  <!-- Mermaid.js for diagrams -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.mermaid) {
+        mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+      }
+    });
+  </script>
+
+  <style>
+    /* Custom styles for Etapa 03 Multi-Mode Simulator & Lesson Tabs */
+    .sim-mode-tabs, .lesson-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .sim-mode-btn, .lesson-tab-btn {
+      background: #091526;
+      border: 1px solid #1e3a5f;
+      color: #94a3b8;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .sim-mode-btn:hover, .lesson-tab-btn:hover {
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+    .sim-mode-btn.active {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: #fbbf24;
+      color: #ffffff;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.35);
+    }
+    .lesson-tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.3);
+    }
+    .sim-mode-panel {
+      display: none;
+    }
+    .sim-mode-panel.active {
+      display: block;
+    }
+    .lesson-tab-pane {
+      display: none;
+    }
+    .lesson-tab-pane.active {
+      display: block;
+    }
+    .doc-figure {
+      margin: 1.25rem 0;
+      background: #040b16;
+      border: 1px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .doc-figure img {
+      max-width: 100%;
+      max-height: 440px;
+      border-radius: 6px;
+      border: 1px solid #1e293b;
+      margin: 0 auto;
+      display: block;
+    }
+    .doc-figure figcaption {
+      margin-top: 0.6rem;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      font-family: var(--font-mono);
+    }
+    .gh-links-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin: 0.75rem 0 1.25rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">
+        <span class="scada-badge" style="background: linear-gradient(135deg, #d97706, #f59e0b);">ETAPA 03</span>
+        <span>SCADA-Core / Visão-AGV</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html">🏠 Início</a></li>
+        <li><a href="etapa-01-logica.html">⚡ Etapa 01: Lógica</a></li>
+        <li><a href="etapa-02-grafos.html">🕸️ Etapa 02: Grafos AGV</a></li>
+        <li><a href="etapa-03-arvores.html" class="active">🌲 Etapa 03: Árvores</a></li>
+        <li><a href="#apresentacao">📽️ Apresentação (12 Slides)</a></li>
+        <li><a href="#simulador">🎛️ Simulador Árvores</a></li>
+        <li><a href="#aulas-detalhadas">📖 Aulas 19 a 27</a></li>
+        <li><a href="planta-industrial.html">🏭 Layout Galpão</a></li>
+        <li><a href="diretrizes-github.html">🐙 GitHub & 5W2H</a></li>
+      </ul>
+      <div class="nav-controls">
+        <button id="theme-toggle" class="theme-toggle-btn" title="Alternar Modo Escuro/Claro">☀️</button>
+        <button id="mobile-menu-btn" class="mobile-menu-btn">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO SECTION -->
+  <header class="hero-section" style="background: linear-gradient(135deg, #090d16 0%, #1e1b4b 45%, #451a03 100%); border-bottom: 3px solid #f59e0b;">
+    <div class="hero-container">
+      <span class="hero-tagline" style="background: rgba(245, 158, 11, 0.2); border-color: #f59e0b; color: #fde68a;">
+        Engenharia de Controle & Automação • ECAA08 2026.2 • UNIFEI
+      </span>
+      <h1 class="hero-title">Etapa 03: Estruturas em Árvore, RRT, Behavior Trees & Diagnóstico Preditivo no Visão-AGV</h1>
+      <p class="hero-subtitle">
+        Memorial técnico-matemático das Aulas 19 a 28, apresentação executiva interativa em 12 slides e laboratório multi-modo em tempo real para o projeto <strong>SCADA-Core Automática: Sistema de Controle Visão-AGV</strong>. Da infraestrutura física MST (Kruskal/Prim) e compressão de telemetria (Huffman) à navegação contínua RRT, percepção LiDAR KD-Tree, Behavior Trees a 50 Hz e Árvores de Decisão ID3/CART.
+      </p>
+      
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <span>🌲 <strong>Módulo 3 (Aulas 19–28):</strong> 9 Estruturas em Árvore Aplicadas</span>
+        </div>
+        <div class="hero-meta-item">
+          <span>📐 <strong>Destaques:</strong> MST ($-51{,}9\%$), Huffman ($76{,}30\%$), BDT $h=5$, AVL $\mathcal{O}(\log N)$, RRT, RSTP, Petri, BT e KD-Tree</span>
+        </div>
+        <div class="hero-meta-item">
+          <span>👥 <strong>Grupo 1:</strong> Luiz Fellipi • Daniel Melo • Vinicius Kody • Vinicius Resende</span>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <a href="#apresentacao" class="btn btn-primary" style="background: linear-gradient(135deg, #d97706, #f59e0b);">
+          📽️ Ver Apresentação (12 Slides)
+        </a>
+        <a href="#simulador" class="btn btn-primary" style="background: linear-gradient(135deg, #059669, #10b981);">
+          🎛️ Abrir Simulador Multi-Modo (5 Motores)
+        </a>
+        <a href="#aulas-detalhadas" class="btn btn-outline">
+          📖 Consultar Documentação Aulas 19 a 27
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-container">
+
+    <!-- CALLOUT VISÃO SISTÊMICA ETAPA 03 -->
+    <div class="callout callout-info" style="border-color: #f59e0b; background: rgba(245, 158, 11, 0.07); margin-bottom: 3.5rem;">
+      <div class="callout-title" style="color: #fbbf24;">
+        🌲 Por que Estruturas em Árvore no Sistema de Controle Visão-AGV & Galpão AGV?
+      </div>
+      <p>
+        Enquanto a Etapa 02 modelou a <strong>malha geral de grafos cíclicos</strong> para roteamento macro entre estações, a <strong>Etapa 03 (Aulas 19 a 28)</strong> explora a propriedade fundamental das <strong>Árvores ($G = (V,E)$ conexo e acíclico com $|E| = |V| - 1$)</strong>: ausência de laços redundantes, hierarquia determinística e particionamento logarítmico $\mathcal{O}(\log N)$. No ecossistema <strong>Visão-AGV / SCADA-Core</strong>, as árvores reduzem o CAPEX de cabeamento e <em>pipe racks</em> em <strong>$51{,}9\%$</strong> (Kruskal/Prim), comprimem a telemetria sem fio em <strong>$76{,}30\%$</strong> (Huffman), garantem intertravamento SIS em <strong>$\mathcal{O}(1) &lt; 10\text{ ms}$</strong> (BDT $h=5$), indexam o historiador em <strong>$\mathcal{O}(\log_2 N)$</strong> (AVL), desviam de obstáculos fora da fita guia (RRT + KD-Tree), blindam a rede Wi-Fi industrial (RSTP), provam exclusão mútua entre frotas (Redes de Petri) e diagnosticam falhas incipientes no motor <code>M-301</code> (Behavior Trees + ID3/CART).
+      </p>
+    </div>
+
+    <!-- ===================================================
+         1. APRESENTAÇÃO EXECUTIVA INTERATIVA (12 SLIDES)
+         =================================================== -->
+    <section id="apresentacao" style="margin-top: 1rem; margin-bottom: 4.5rem;">
+      <div class="section-header">
+        <span class="section-tag" style="color: #fbbf24;">Apresentação Executiva • Grupo 1</span>
+        <h2 class="section-title">Apresentação da Etapa 03 — Ecossistema de Árvores no Visão-AGV (12 Slides)</h2>
+        <p class="section-subtitle">
+          Navegue pelos 12 slides utilizando os botões <code>← Anterior</code> / <code>Próximo →</code> ou as setas direcionais do teclado (← e →).
+        </p>
+      </div>
+
+      <div class="presentation-wrapper" style="border-color: #b45309;">
+        <div class="presentation-toolbar">
+          <div class="pres-info">
+            <span>📽️ <strong>SCADA-Core / Visão-AGV: Módulo 3 • Árvores, RRT, Behavior Trees & IA (Aulas 19–28)</strong></span>
+            <span id="pres-slide-counter">Slide 1 de 12</span>
+          </div>
+          <div class="pres-controls">
+            <button id="pres-prev-btn" class="pres-btn" disabled>← Anterior</button>
+            <button id="pres-next-btn" class="pres-btn">Próximo →</button>
+          </div>
+        </div>
+
+        <div class="presentation-viewport">
+
+          <!-- SLIDE 01 -->
+          <div class="slide active">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 01 / 12 • Abertura & Arquitetura
+            </span>
+            <h3 class="slide-title">Arquitetura em Árvores no Ecossistema Visão-AGV & Planta Industrial</h3>
+            <p class="slide-subtitle">Módulo 3 (Aulas 19 a 28) — Equipe: Luiz Fellipi • Daniel Melo • Vinicius Kody • Vinicius Resende</p>
+            <div class="slide-body">
+              <div class="grid-2">
+                <div>
+                  <p><strong>Da Topologia Física à Inteligência Embarcada:</strong> Todo grafo conexo acíclico $T = (V, E)$ satisfaz $|E| = |V| - 1$ e conecta qualquer par de nós por um <em>caminho simples único</em>. No projeto <strong>Visão-AGV / SCADA-Core</strong>, 9 famílias de árvores operam integradas:</p>
+                  <ul style="padding-left: 1.25rem; margin-top: 0.65rem; font-size: 0.88rem; color: var(--text-muted); line-height: 1.65;">
+                    <li><strong>Infraestrutura e Redes (Aulas 19, 20, 23):</strong> MST Kruskal/Prim (cabeamento e <em>pipe racks</em>), Árvore de Huffman (compressão RF $76{,}30\%$) e RSTP IEEE 802.1w (redundância Ethernet/Wi-Fi).</li>
+                    <li><strong>Segurança, Dados e Verificação (Aulas 21, 24):</strong> BDT de altura $h=5$ no SIS ($\mathcal{O}(1)$), Árvore AVL no Historiador ($\mathcal{O}(\log_2 N)$) e Árvore de Cobertura em Redes de Petri.</li>
+                    <li><strong>Robótica e IA Embarcada (Aulas 22, 25, 26, 27):</strong> RRT contínua, Behavior Trees ($50\text{ Hz}$), KD-Tree LiDAR e Árvores de Decisão ID3/CART.</li>
+                  </ul>
+                </div>
+                <div class="card" style="background: rgba(245, 158, 11, 0.06); border-color: #f59e0b; padding: 1.15rem;">
+                  <div style="font-size: 2.2rem; text-align: center; margin-bottom: 0.4rem;">🌲 🤖 📡 🛡️</div>
+                  <h4 style="color: #fbbf24; text-align: center; margin-bottom: 0.5rem;">Hierarquia Ciberfísica em 4 Camadas</h4>
+                  <div class="table-responsive" style="margin: 0;">
+                    <table style="font-size: 0.78rem;">
+                      <tr><th>Camada</th><th>Árvores Aplicadas</th><th>Garantia Formal</th></tr>
+                      <tr><td>Física / Rede</td><td>MST (Kruskal/Prim), RSTP</td><td>CAPEX $-51{,}9\%$, Failover $&lt;50\text{ ms}$</td></tr>
+                      <tr><td>Telemetria / BD</td><td>Huffman, AVL ($BF \in \{-1,0,1\}$)</td><td>$-76{,}3\%$ bits, Busca $\mathcal{O}(\log_2 N)$</td></tr>
+                      <tr><td>Navegação / Percepção</td><td>RRT ($\mathcal{C}_{\text{free}}$), KD-Tree ($2\text{D}/3\text{D}$)</td><td>Desvio contínuo, NN $\mathcal{O}(\log N)$</td></tr>
+                      <tr><td>Controle / Segurança</td><td>BDT ($h=5$), BT ($50\text{ Hz}$), Petri, ID3/CART</td><td>Trip $&lt;10\text{ ms}$, Sem Deadlock</td></tr>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 02 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 02 / 12 • Aula 19
+            </span>
+            <h3 class="slide-title">Aula 19: Árvores Geradoras Mínimas (Kruskal e Prim MST)</h3>
+            <p class="slide-subtitle">Otimização topológica de pipe racks, eletrodutos SCADA e balizas RFID das estações do AGV</p>
+            <div class="slide-body">
+              <p>Para interligar todas as unidades industriais e estações de recarga/balizas RFID sem formar laços supérfluos de infraestrutura, extraímos a <strong>Árvore Geradora Mínima (MST)</strong> com $|E_{\text{MST}}| = |V| - 1$:</p>
+              <div class="grid-2" style="margin-top: 0.75rem;">
+                <div class="card" style="padding: 0.95rem; border-color: #10b981;">
+                  <strong style="color: #10b981;">Resultados Exatos na Planta & Galpão AGV:</strong>
+                  <ul style="padding-left: 1.2rem; font-size: 0.85rem; color: var(--text-muted); margin-top: 0.45rem;">
+                    <li><strong>Núcleo de Processo (6 unidades, 9 rotas = $138\text{ m}$):</strong> $W_{\text{Kruskal}} = W_{\text{Prim}} = \mathbf{72{,}0\text{ m}}$ ($5$ arestas, economia de $66\text{ m}$ / $\mathbf{47{,}83\%}$).</li>
+                    <li><strong>Malha Expandida do Galpão AGV (8 estações, 13 rotas = $289\text{ m}$):</strong> $W_{\text{MST}} = \mathbf{139{,}0\text{ m}}$ ($7$ arestas, redução de $150\text{ m}$ / $\mathbf{-51{,}90\%}$ de CAPEX).</li>
+                  </ul>
+                </div>
+                <div class="card" style="padding: 0.95rem; border-color: #38bdf8;">
+                  <strong style="color: #38bdf8;">Kruskal vs. Prim na Engenharia Industrial:</strong>
+                  <ul style="padding-left: 1.2rem; font-size: 0.85rem; color: var(--text-muted); margin-top: 0.45rem;">
+                    <li><strong>Kruskal — $\mathcal{O}(|E|\log|E|)$ com <em>Union-Find</em>:</strong> Ordena arestas globalmente e rejeita ciclos ($\text{find}(u)=\text{find}(v)$). Ideal para <strong>projeto básico (FEED) offline</strong> e compras modulares.</li>
+                    <li><strong>Prim — $\mathcal{O}(|E|+|V|\log|V|)$ com <em>Min-Heap</em>:</strong> Cresce árvore conexa a partir da raiz (`TQ-101` / `ST-01`). Ideal para <strong>comissionamento progressivo em campo</strong> energizado a partir do CCM.</li>
+                  </ul>
+                </div>
+              </div>
+              $$W(T^*) = \min_{T \subseteq G} \sum_{e \in E(T)} w(e) \implies \text{Núcleo 6 Nós: } 72\text{ m vs } 138\text{ m } (-47{,}8\%) \;\big|\; \text{Galpão 8 Nós: } 139\text{ m vs } 289\text{ m } (-51{,}9\%)$$
+            </div>
+          </div>
+
+          <!-- SLIDE 03 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 03 / 12 • Aula 20
+            </span>
+            <h3 class="slide-title">Aula 20: Codificação de Huffman na Telemetria CLP/AGV $\leftrightarrow$ SCADA-Core</h3>
+            <p class="slide-subtitle">Compressão sem perdas (lossless), Propriedade do Prefixo, Limite de Shannon e Quadro Industrial CRC-16</p>
+            <div class="slide-body">
+              <p>O vetor de diagnóstico de 5 sensores (`[LID-102, TT-301, VIB-201, BT-201, ESD]`) exigiria $L_{\text{fixo}} = 5{,}0\text{ bits/amostra}$. Como o estado nominal `00000` ocorre em $\mathbf{90\%}$ do tempo, a <strong>Árvore de Huffman</strong> atribui <strong>1 único bit (`0`)</strong> ao regime normal:</p>
+              $$H(S) = -\sum_{i=1}^6 p_i \log_2(p_i) = \mathbf{0{,}6480\text{ bits/símbolo}} \;\le\; L_{\text{Huffman}} = \sum_{i=1}^6 p_i l_i = \mathbf{1{,}1850\text{ bits/símbolo}} &lt; H(S)+1$$
+              <div class="grid-2" style="margin-top: 0.75rem;">
+                <div class="table-responsive" style="margin: 0;">
+                  <table style="font-size: 0.8rem;">
+                    <tr><th>Vetor Sensor</th><th>Evento Operacional</th><th>$p_i$</th><th>Código Prefix-Free</th><th>Bits</th></tr>
+                    <tr><td><code>00000</code></td><td>Operação Nominal</td><td>$90{,}0\%$</td><td><code>0</code></td><td><strong>1 bit</strong></td></tr>
+                    <tr><td><code>00010</code></td><td>Nível / Bateria Alerta</td><td>$4{,}0\%$</td><td><code>10</code></td><td>2 bits</td></tr>
+                    <tr><td><code>10000</code></td><td>Sobrepressão / Obstáculo</td><td>$2{,}5\%$</td><td><code>110</code></td><td>3 bits</td></tr>
+                    <tr><td><code>01000</code></td><td>Sobretemperatura</td><td>$2{,}0\%$</td><td><code>1110</code></td><td>4 bits</td></tr>
+                    <tr><td><code>00100</code></td><td>Vazamento $V_{\text{rms}}$</td><td>$1{,}0\%$</td><td><code>11110</code></td><td>5 bits</td></tr>
+                    <tr><td><code>00001</code></td><td>Trip Emergência ESD</td><td>$0{,}5\%$</td><td><code>11111</code></td><td>5 bits</td></tr>
+                  </table>
+                </div>
+                <div class="card" style="padding: 0.95rem; border-color: #f59e0b;">
+                  <h4 style="color: #fbbf24; margin-bottom: 0.4rem;">Economia de $\mathbf{76{,}30\%}$ + Proteção CRC-16</h4>
+                  <p style="font-size: 0.84rem; color: var(--text-muted);">
+                    Em $10.000$ ciclos de varredura, o tráfego cai de $50.000\text{ bits}$ para $\mathbf{11.850\text{ bits}}$ ($76{,}30\%$ de redução). Para impedir dessincronização por ruído eletromagnético (EMI de inversores WEG CFW), o bitstream é encapsulado em quadros determinísticos:
+                  </p>
+                  <div style="font-family: var(--font-mono); font-size: 0.78rem; background: #040d1a; padding: 0.5rem; border-radius: 6px; border: 1px solid #1e3a5f; margin-top: 0.5rem; color: #38bdf8; text-align: center;">
+                    [ Sync: 0xA5 | Len: 1B | Payload Huffman | CRC-16-CCITT (0x1021) ]
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 04 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 04 / 12 • Aula 21 (Parte A)
+            </span>
+            <h3 class="slide-title">Aula 21 (Parte A): Árvore Binária de Decisão (BDT) no SIS & Visão-AGV</h3>
+            <p class="slide-subtitle">Intertravamento determinístico de altura fixa $h = 5$ ($\mathcal{O}(1) &lt; 10\text{ ms}$) por curto-circuito de severidade IEC 61511</p>
+            <div class="slide-body">
+              <p>Na CPU do CLP de Segurança (SIS) e no controlador embarcado do AGV, a avaliação sequencial de sensores é estruturada como uma <strong>Árvore Binária de Decisão (BDT) estática de altura máxima $h = 5$</strong> ordenada por criticidade física:</p>
+              <div class="grid-2" style="margin-top: 0.75rem;">
+                <div>
+                  <ol style="padding-left: 1.25rem; font-size: 0.86rem; color: var(--text-muted); line-height: 1.7;">
+                    <li><strong>Nível 0 (Raiz):</strong> <code>ESD-200 / ESD-200 == 1?</code> $\to$ Se Sim: <strong>TRIP IMEDIATO</strong> (1 comparação!).</li>
+                    <li><strong>Nível 1:</strong> <code>LID-102 &gt; 12 bar / CAM-102 &lt; 0.8m?</code> $\to$ Se Sim: <strong>PARADA CRÍTICA / ALÍVIO PSV</strong> (2 comparações).</li>
+                    <li><strong>Nível 2:</strong> <code>TT-301 &gt; 350°C / Temp M-301 &gt; 85°C?</code> $\to$ Se Sim: <strong>CORTE TÉRMICO</strong> (3 comparações).</li>
+                    <li><strong>Nível 3:</strong> <code>VIB-201 / AT-201 &gt; 7.5 mm/s VIB?</code> $\to$ Se Sim: <strong>ISOLAMENTO + LAVADOR GASES</strong> (4 comparações).</li>
+                    <li><strong>Nível 4:</strong> <code>BT-201 &lt; 15% / BT-201 &lt; 20%?</code> $\to$ Se Sim: <strong>PROTEÇÃO CAVITAÇÃO / DOCKING</strong>; Senão: <strong>OPERAÇÃO NOMINAL</strong> (5 comparações).</li>
+                  </ol>
+                </div>
+                <div class="card" style="padding: 1rem; border-color: #10b981;">
+                  <strong style="color: #10b981;">Garantia de Tempo Real Estrito (Hard Real-Time):</strong>
+                  $$\text{Comparações} \le h = 5 = \mathcal{O}(1) \implies t_{\text{scan}} \ll 10\text{ ms}$$
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.45rem;">
+                    Pela avaliação em <em>curto-circuito</em>, quanto mais grave a emergência, mais perto da raiz ela está e <strong>menor é a latência de atuação</strong>. Além disso, a travessia <em>Post-Order</em> na árvore de falha (FTA) agrega portas <code>OR/AND</code> das folhas até o evento de topo.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 05 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 05 / 12 • Aula 21 (Parte B)
+            </span>
+            <h3 class="slide-title">Aula 21 (Parte B): Árvore Binária Auto-Balanceada AVL no Historiador SCADA</h3>
+            <p class="slide-subtitle">Prevenção da degeneração $\mathcal{O}(N)$ de timestamps sequenciais via rotações $\mathcal{O}(1)$ e travessia In-Order</p>
+            <div class="slide-body">
+              <p>Como pacotes de telemetria chegam ao servidor SCADA-Core com <strong>timestamps estritamente crescentes</strong> ($\tau_1 &lt; \tau_2 &lt; \dots &lt; \tau_N$), uma BST comum degenera em uma lista encadeada unilateral de altura $h = N$ ($\mathcal{O}(N)$). A <strong>Árvore AVL</strong> impõe o invariante de altura em todo nó $n$:</p>
+              $$BF(n) = h(\text{dir}) - h(\text{esq}) \in \{-1, 0, +1\} \quad \implies \quad h_{\text{AVL}} \le 1{,}44 \log_2(N+2)$$
+              <div class="grid-3" style="margin-top: 0.85rem;">
+                <div class="card" style="padding: 0.85rem;">
+                  <strong style="color: #ef4444;">Rotações Simples (LL / RR):</strong>
+                  <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Quando $BF = +2$ com filho $+1$ (inserção sequencial de timestamps), aplica-se <strong>Rotação Simples à Esquerda (Caso RR)</strong> em $\mathcal{O}(1)$ ponteiros.
+                  </p>
+                </div>
+                <div class="card" style="padding: 0.85rem;">
+                  <strong style="color: #f59e0b;">Rotações Duplas (LR / RL):</strong>
+                  <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Quando pacotes chegam fora de ordem por jitter de rede (zigue-zague), executam-se rotações compostas Esq-Dir ou Dir-Esq em $\mathcal{O}(1)$.
+                  </p>
+                </div>
+                <div class="card" style="padding: 0.85rem;">
+                  <strong style="color: #38bdf8;">Range Query $[\tau_1, \tau_2]$:</strong>
+                  <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    A travessia <strong>In-Order (Esq $\to$ Raiz $\to$ Dir)</strong> com poda de intervalo recupera $K$ eventos de auditoria ANP em $\mathcal{O}(\log_2 N + K)$.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 06 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 06 / 12 • Aula 22
+            </span>
+            <h3 class="slide-title">Aula 22: Rapidly-Exploring Random Trees (RRT) na Navegação Contínua do AGV</h3>
+            <p class="slide-subtitle">Desvio cinemático local no espaço livre $\mathcal{C}_{\text{free}} \subset \mathbb{R}^2$ quando um corredor tem obstáculo parcial</p>
+            <div class="slide-body">
+              <p>Enquanto Dijkstra (Etapa 02) escolhe <em>qual corredor tomar</em> na malha discreta, a <strong>RRT (LaValle, 1998)</strong> resolve o <strong>contorno geométrico contínuo</strong> quando o Visão-AGV encontra um palete caído ou empilhadeira estacionada parcialmente no corredor:</p>
+              $$q_{\text{new}} = q_{\text{near}} + \Delta q \cdot \frac{q_{\text{rand}} - q_{\text{near}}}{\|q_{\text{rand}} - q_{\text{near}}\|_2}, \qquad \text{sujeito a } \overline{q_{\text{near}} q_{\text{new}}} \subset \mathcal{C}_{\text{free}} \text{ (margem } r_{\text{seg}} = r_{\text{AGV}} + \delta\text{)}$$
+              <div class="grid-2" style="margin-top: 0.8rem;">
+                <div class="card" style="padding: 0.9rem; border-color: #38bdf8;">
+                  <strong style="color: #38bdf8;">Viés de Alvo (Goal Bias $p_{\text{goal}} \approx 10\%$) & RRT*:</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    A árvore enraizada em $q_{\text{init}}$ expande-se com viés Voronoi para regiões inexploradas e testa conexão direta ao waypoint alvo $q_{\text{goal}}$. Na variante <strong>RRT*</strong>, a reconexão local (<em>rewiring</em>) garante convergência assintótica ao caminho ótimo.
+                  </p>
+                </div>
+                <div class="card" style="padding: 0.9rem; border-color: #10b981;">
+                  <strong style="color: #10b981;">Poda Gulosa (Path Smoothing) para o Servo-X:</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    O caminho bruto da RRT possui zigue-zague estocástico. Aplicamos <em>Line-of-Sight Shortcut Pruning</em> e interpolação spline para gerar referências suaves de ângulo $\theta_X(t)$ sem trancos mecânicos na carga industrial.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 07 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 07 / 12 • Aula 23
+            </span>
+            <h3 class="slide-title">Aula 23: Protocolos STP (802.1D) e RSTP (802.1w) na Rede Industrial do AGV</h3>
+            <p class="slide-subtitle">Topologia física em anel com árvore lógica ativa sem Broadcast Storms e failover sub-50 ms</p>
+            <div class="slide-body">
+              <p>Os switches industriais gerenciáveis e os Access Points Wi-Fi 6 dos corredores do AGV são cabeadas em <strong>malha redundante (com ciclos físicos)</strong> para tolerar rompimento de fibra óptica, mas o <strong>RSTP (IEEE 802.1w)</strong> mantém apenas uma <strong>Árvore Geradora Lógica ativa</strong>:</p>
+              <div class="grid-2" style="margin-top: 0.8rem;">
+                <div>
+                  <ul style="padding-left: 1.25rem; font-size: 0.86rem; color: var(--text-muted); line-height: 1.7;">
+                    <li><strong>Eleição da Root Bridge:</strong> Switch com menor $\text{BID} = (\text{Prioridade } 4096 \;\|\; \text{MAC})$ torna-se a raiz lógica (`SW-CORE-SCADA`).</li>
+                    <li><strong>Root Port (RP):</strong> Porta de cada switch não-raiz com menor <em>Root Path Cost</em> acumulado ($\text{Cost}_{1\text{Gbps}} = 4$, $\text{Cost}_{100\text{Mbps}} = 19$).</li>
+                    <li><strong>Designated Port (DP) vs. Alternate Port (AP):</strong> Enlaces redundantes têm uma extremidade colocada em estado <strong>Discarding (Bloqueio Lógico)</strong>, eliminando 100% das tempestades de broadcast.</li>
+                  </ul>
+                </div>
+                <div class="card" style="padding: 0.95rem; border-color: #f59e0b;">
+                  <strong style="color: #fbbf24;">Por que RSTP (802.1w) é Obrigatório para o AGV?</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.4rem;">
+                    O STP clássico (802.1D) leva <strong>$30\text{ a }50\text{ s}$</strong> (<em>Listening/Learning</em>) para convergir — tempo em que o AGV a $1{,}5\text{ m/s}$ percorreria $45\text{ m}$ às cegas e sofreria <em>Watchdog Trip</em>. O <strong>RSTP converge em $&lt; 50\text{ ms}$</strong> via handshake ativo <code>Proposal/Agreement</code> promovendo a <em>Alternate Port</em> instantaneamente.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 08 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 08 / 12 • Aula 24
+            </span>
+            <h3 class="slide-title">Aula 24: Redes de Petri — Árvores de Atingibilidade e Cobertura ($\omega$)</h3>
+            <p class="slide-subtitle">Verificação formal (Model Checking) de exclusão mútua e ausência de deadlocks em cruzamentos de AGVs</p>
+            <div class="slide-body">
+              <p>Quando múltiplos AGVs (<code>AGV-01</code> e <code>AGV-02</code>) disputam o cruzamento central <code>AMO-301</code> ou o ponto de acoplamento do célula de montagem <code>CEL-101</code>, modelamos o semáforo distribuído como uma <strong>Rede de Petri</strong> $\mathcal{N} = (P, T, \text{Pre}, \text{Post}, M_0)$ com equação de estado:</p>
+              $$M_{k+1} = M_k + C \cdot \vec{\sigma}, \qquad C = \text{Post} - \text{Pre} \quad \big(\text{Transição } t_j \text{ habilitada se } M_k \ge \text{Pre}(\cdot, t_j)\big)$$
+              <div class="grid-2" style="margin-top: 0.8rem;">
+                <div class="card" style="padding: 0.9rem; border-color: #10b981;">
+                  <strong style="color: #10b981;">Prova Formal de Exclusão Mútua (Safety):</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Com ficha de semáforo única $M_0(p_{\text{sem}}) = 1$, a expansão exaustiva da <strong>Árvore de Atingibilidade $R(\mathcal{N}, M_0)$</strong> gera um invariante de lugar ($M(\text{AGV1}_{\text{cruz}}) + M(\text{AGV2}_{\text{cruz}}) + M(p_{\text{sem}}) = 1$), provando que <strong>nenhum nó da árvore possui $M(\text{cruz}) \ge 2$</strong> (colisão matematicamente impossível).
+                  </p>
+                </div>
+                <div class="card" style="padding: 0.9rem; border-color: #c084fc;">
+                  <strong style="color: #c084fc;">Árvore de Cobertura de Karp-Miller ($\omega$) e Liveness:</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Substitui crescimentos ilimitados de buffers pelo símbolo $\omega$ para manter a árvore finita, e verifica que <strong>não existem nós folhas terminais sem transições habilitadas</strong> (ausência de <em>Deadlock</em>) quando a alocação de recursos é ordenada.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 09 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 09 / 12 • Aula 25
+            </span>
+            <h3 class="slide-title">Aula 25: Árvores de Comportamento (Behavior Trees) no Controle a 50 Hz</h3>
+            <p class="slide-subtitle">Arquitetura reativa ROS2/Nav2 com retorno ternário (SUCCESS, FAILURE, RUNNING) vs. Máquinas de Estado (FSM)</p>
+            <div class="slide-body">
+              <p>Em vez de uma Máquina de Estados Finitos (FSM) com $\mathcal{O}(N^2)$ transições cruzadas, o cérebro executivo do Visão-AGV propaga um pulso <code>Tick()</code> a <strong>$50\text{ Hz}$ ($20\text{ ms}$)</strong> da raiz às folhas de uma <strong>Behavior Tree (BT)</strong>:</p>
+              <div class="grid-2" style="margin-top: 0.8rem;">
+                <div class="table-responsive" style="margin: 0;">
+                  <table style="font-size: 0.8rem;">
+                    <tr><th>Tipo de Nó BT</th><th>Símbolo</th><th>Semântica de Retorno ao Pai</th></tr>
+                    <tr><td><strong>Selector (Fallback)</strong></td><td><code>[ ? ]</code></td><td>Executa filhos da esq. p/ dir. até que um retorne <code>SUCCESS</code> ou <code>RUNNING</code>.</td></tr>
+                    <tr><td><strong>Sequence</strong></td><td><code>[ → ]</code></td><td>Executa filhos em sequência; aborta imediatamente se algum retornar <code>FAILURE</code>.</td></tr>
+                    <tr><td><strong>Condition (Folha)</strong></td><td><code>( ? )</code></td><td>Checa sensor instantaneamente (`Bateria &lt; 20%?`, `Obstáculo?`) $\to$ <code>SUCCESS/FAILURE</code>.</td></tr>
+                    <tr><td><strong>Action (Folha)</strong></td><td><code>[ A ]</code></td><td>Comanda atuadores (`M-301`, `A-301`, `Docking`); retorna <code>RUNNING</code> durante a ação.</td></tr>
+                  </table>
+                </div>
+                <div class="card" style="padding: 0.95rem; border-color: #38bdf8;">
+                  <strong style="color: #38bdf8;">Preempção Reativa Instantânea:</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    A subárvore esquerda tem prioridade máxima: <strong>1º Emergência SIS/Gás/Obstáculo</strong> $\to$ <strong>2º Recarga Crítica `BT-201 &lt; 20%`</strong> $\to$ <strong>3º Missão Follow-Me & Coleta `A-301`</strong> $\to$ <strong>4º Standby</strong>. Se um pedestre surgir enquanto o braço coleta amostra (`RUNNING`), o próximo <code>Tick</code> (em $20\text{ ms}$) preempta a missão pela subárvore de segurança!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 10 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 10 / 12 • Aula 26
+            </span>
+            <h3 class="slide-title">Aula 26: Árvores KD ($k$-d Trees) na Percepção Espacial LiDAR & Estéreo</h3>
+            <p class="slide-subtitle">Particionamento recursivo ortogonal 2D/3D para busca de obstáculo mais próximo (Nearest Neighbor) em $\mathcal{O}(\log N)$</p>
+            <div class="slide-body">
+              <p>O sensor LiDAR 2D/3D e a câmera de profundidade <code>CAM-102</code> geram milhares de pontos $(x_i, y_i, z_i)$ a cada varredura. Para encontrar o <strong>ponto de obstáculo mais próximo do chassi do AGV</strong> sem varrer todos os $N$ pontos ($\mathcal{O}(N)$), construímos uma <strong>$k$-d Tree</strong> alternando o eixo de corte $d = \text{profundidade} \bmod k$ pela mediana:</p>
+              $$\text{Critério de Poda de Subárvore (Branch-and-Bound): Se } |q_d - p_d| \ge r_{\text{best}} \implies \text{Descarta metade inteira do espaço!}$$
+              <div class="grid-2" style="margin-top: 0.8rem;">
+                <div class="card" style="padding: 0.9rem; border-color: #10b981;">
+                  <strong style="color: #10b981;">Nearest Neighbor (1-NN) e Radius Search:</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Reduz o número de cálculos de distância euclidiana de $N = 10.000$ pontos para cerca de $\mathbf{15\text{ a }25\text{ nós visitados}}$ ($\mathcal{O}(\log_2 N)$), viabilizando checagem de colisão a $50\text{ Hz}$ no Raspberry Pi / Jetson embarcado.
+                  </p>
+                </div>
+                <div class="card" style="padding: 0.9rem; border-color: #f59e0b;">
+                  <strong style="color: #fbbf24;">Sinergia Direta com a RRT (Aula 22):</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Cada iteração da RRT precisa achar o vértice $q_{\text{near}}$ mais próximo de $q_{\text{rand}}$ e checar se o novo segmento dista mais que $r_{\text{seg}}$ dos obstáculos LiDAR — ambas operações aceleradas pela KD-Tree!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 11 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 11 / 12 • Aula 27
+            </span>
+            <h3 class="slide-title">Aula 27: Árvores de Decisão Indutivas (ID3 e CART) para Manutenção Preditiva</h3>
+            <p class="slide-subtitle">Aprendizado supervisionado (Ganho de Informação / Entropia de Shannon e Índice de Gini) em modelos White-Box</p>
+            <div class="slide-body">
+              <p>A partir do histórico rotulado da Árvore AVL do SCADA-Core, treinamos <strong>Árvores de Decisão ID3 e CART</strong> para diagnosticar falhas incipientes no motor de tração <code>M-301</code>, bombas e células de bateria <code>BT-201</code>:</p>
+              $$IG(D, A) = H(D) - \sum_{v \in \text{Val}(A)} \frac{|D_v|}{|D|} H(D_v) \;\;\text{(ID3)}, \qquad \text{Gini}(D) = 1 - \sum_{k=1}^C p_k^2 \;\;\text{(CART Binária)}$$
+              <div class="grid-2" style="margin-top: 0.75rem;">
+                <div class="card" style="padding: 0.9rem; border-color: #38bdf8;">
+                  <strong style="color: #38bdf8;">Seleção Automática do Atributo Raiz:</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    No dataset de manutenção do AGV, o atributo <strong>Vibração RMS ($\text{mm/s}$)</strong> apresenta o maior Ganho de Informação ($IG = 0{,}7642\text{ bits}$) e o menor Gini ponderado ($\Delta \text{Gini} = 0{,}3604$), sendo eleito automaticamente como nó raiz, seguido pela <strong>Temperatura do Estator ($^\circ\text{C}$)</strong> e <strong>Corrente ($\text{A}$)</strong>.
+                  </p>
+                </div>
+                <div class="card" style="padding: 0.9rem; border-color: #10b981;">
+                  <strong style="color: #10b981;">IA Explicável (White-Box) Exportável para CLP:</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Diferente de redes neurais caixa-preta, a árvore CART podada ($h_{\max}=4$) é diretamente compilada em blocos <code>IF-THEN-ELSE</code> em Texto Estruturado (IEC 61131-3), auditável pela equipe de segurança industrial.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 12 -->
+          <div class="slide">
+            <span class="slide-number-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35);">
+              Slide 12 / 12 • Aula 28 (Síntese & Simulador)
+            </span>
+            <h3 class="slide-title">Aula 28: Síntese Comparativa das 9 Árvores & Integração no Simulador</h3>
+            <p class="slide-subtitle">Consolidação algorítmica da Etapa 03 no Sistema de Controle Visão-AGV / SCADA-Core</p>
+            <div class="slide-body">
+              <div class="table-responsive" style="margin-top: 0.25rem;">
+                <table style="font-size: 0.78rem;">
+                  <thead>
+                    <tr>
+                      <th>Aula</th>
+                      <th>Estrutura em Árvore / Algoritmo</th>
+                      <th>Complexidade</th>
+                      <th>Aplicação Direta no Visão-AGV & Galpão AGV</th>
+                      <th>Resultado / Métrica Chave</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>19</strong></td><td>MST (Kruskal Union-Find / Prim Heap)</td><td>$\mathcal{O}(|E|\log|V|)$</td><td>Cabeamento SCADA, pipe racks e balizas RFID</td><td>$72\text{ m}$ (núcleo) / $139\text{ m}$ vs $289\text{ m}$ ($\mathbf{-51{,}9\%}$)</td></tr>
+                    <tr><td><strong>20</strong></td><td>Árvore de Huffman + Quadro CRC-16</td><td>$\mathcal{O}(n \log n)$ / $\mathcal{O}(1)$ dec.</td><td>Compressão lossless da telemetria sem fio do AGV</td><td>$1{,}185\text{ bits}$ vs $5\text{ bits}$ ($\mathbf{76{,}30\%}$ economia)</td></tr>
+                    <tr><td><strong>21A</strong></td><td>Árvore Binária de Decisão (BDT SIS)</td><td>$\mathcal{O}(h) = \mathcal{O}(1)$ ($h=5$)</td><td>Intertravamento determinístico de emergência</td><td>Trip em $\le 5$ comparações ($&lt; 10\text{ ms}$)</td></tr>
+                    <tr><td><strong>21B</strong></td><td>Árvore Binária Auto-Balanceada AVL</td><td>$\mathcal{O}(\log_2 N)$</td><td>Indexação de séries temporais e missões no SCADA</td><td>Rotações LL/RR/LR/RL evitam $\mathcal{O}(N)$</td></tr>
+                    <tr><td><strong>22</strong></td><td>Rapidly-Exploring Random Tree (RRT)</td><td>$\mathcal{O}(K \log K)$</td><td>Desvio cinemático contínuo fora da faixa guia</td><td>Trajetória suave livre de colisão em $\mathcal{C}_{\text{free}}$</td></tr>
+                    <tr><td><strong>23</strong></td><td>Spanning Tree Protocol (STP / RSTP)</td><td>Convergência $&lt; 50\text{ ms}$</td><td>Redundância de switches e APs Wi-Fi do galpão</td><td>Zero Broadcast Storm + Failover $&lt;50\text{ ms}$</td></tr>
+                    <tr><td><strong>24</strong></td><td>Redes de Petri (Atingibilidade / $\omega$)</td><td>Model Checking finito</td><td>Controle de tráfego concorrente de múltiplos AGVs</td><td>Prova formal $M(p_{\text{cruz}}) \le 1$ e sem deadlock</td></tr>
+                    <tr><td><strong>25</strong></td><td>Behavior Trees (BT Reativa 50 Hz)</td><td>$\mathcal{O}(|V_{\text{BT}}|)$ por Tick</td><td>Orquestração de tarefas Follow-Me, Coleta e Docking</td><td>Preempção em $20\text{ ms}$ via Selector/Sequence</td></tr>
+                    <tr><td><strong>26</strong></td><td>Árvore Espacial Multidimensional ($k$-d Tree)</td><td>$\mathcal{O}(\log_2 N)$ busca NN</td><td>Indexação espacial da nuvem de pontos LiDAR 2D/3D</td><td>Nearest Neighbor $\sim 20\times$ mais rápido</td></tr>
+                    <tr><td><strong>27</strong></td><td>Árvores de Decisão IA (ID3 / CART)</td><td>$\mathcal{O}(d \cdot N \log N)$ treino</td><td>Manutenção preditiva do motor <code>M-301</code> e bateria</td><td>Regras White-Box com Entropia e Gini</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Dots Controller -->
+        <div class="presentation-footer" style="padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; background: #091224; border-top: 1px solid #1e3a5f;">
+          <div class="slide-dots" id="slide-dots"></div>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Dica: Utilize as setas ← e → do teclado ou clique nas bolinhas</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         2. SIMULADOR INTERATIVO MULTI-MODO DE ÁRVORES
+         =================================================== -->
+    <section id="simulador" style="margin-top: 3.5rem; margin-bottom: 5rem;">
+      <div class="section-header">
+        <span class="section-tag" style="color: #10b981;">Laboratório Ciberfísico Interativo • 5 Motores em Tempo Real</span>
+        <h2 class="section-title">Simulador Multi-Modo de Árvores — Visão-AGV / SCADA-Core</h2>
+        <p class="section-subtitle">
+          Selecione abaixo um dos <strong>5 modos interativos</strong> para experimentar os algoritmos da Etapa 03 em tempo real: MST (Kruskal vs Prim), Compressão Huffman com injeção de ruído CRC-16, Visualizador BST vs AVL com rotações, Planejador Contínuo RRT + KD-Tree LiDAR e Behavior Tree (50 Hz) + Diagnóstico ID3/CART.
+        </p>
+      </div>
+
+      <div class="scada-sim-container" style="border-color: #f59e0b; box-shadow: 0 0 28px rgba(245, 158, 11, 0.2);">
+        
+        <!-- Header da Simulação -->
+        <div class="scada-header" style="border-bottom-color: #1e3a5f;">
+          <div class="scada-title-box">
+            <div class="scada-live-indicator" style="background: #10b981; box-shadow: 0 0 10px #10b981;"></div>
+            <div>
+              <h3 style="font-size: 1.15rem; margin: 0; font-family: var(--font-mono); color: #ffffff;">
+                SCADA-CORE TREE ENGINE v3.0 — LABORATÓRIO INTERATIVO MULTI-MODO
+              </h3>
+              <small style="color: #94a3b8; font-family: var(--font-mono);">
+                5 Simuladores Integrados • Aulas 19 a 28 • Grupo 1 (UNIFEI ECAA08)
+              </small>
+            </div>
+          </div>
+          <div>
+            <span id="tree-sim-active-badge" style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fde68a; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.8rem; font-weight: bold; font-family: var(--font-mono);">
+              MODO 1 ATIVO • MST KRUSKAL & PRIM
+            </span>
+          </div>
+        </div>
+
+        <!-- Seletor dos 5 Modos -->
+        <div class="sim-mode-tabs">
+          <button class="sim-mode-btn active" data-mode="1">
+            🔌 Modo 1: MST Infraestrutura (Kruskal vs Prim)
+          </button>
+          <button class="sim-mode-btn" data-mode="2">
+            📡 Modo 2: Telemetria Huffman + CRC-16
+          </button>
+          <button class="sim-mode-btn" data-mode="3">
+            ⚖️ Modo 3: BST vs Árvore AVL Auto-Balanceada
+          </button>
+          <button class="sim-mode-btn" data-mode="4">
+            🚜 Modo 4: Navegação Contínua RRT + KD-Tree LiDAR
+          </button>
+          <button class="sim-mode-btn" data-mode="5">
+            🧠 Modo 5: Behavior Tree (50 Hz) + ID3/CART Preditiva
+          </button>
+        </div>
+
+        <!-- =================================================
+             MODO 1: MST KRUSKAL VS PRIM
+             ================================================= -->
+        <div id="sim-mode-1" class="sim-mode-panel active">
+          <div class="callout callout-info" style="margin: 0 0 1rem; padding: 0.7rem 1rem; font-size: 0.88rem;">
+            <strong>🔌 Modo 1 — Otimização de Infraestrutura (Aula 19):</strong> Compare passo a passo a construção da Árvore Geradora Mínima por <strong>Kruskal</strong> (ordenação global + detector de ciclo <em>Union-Find</em>) e por <strong>Prim</strong> (crescimento contínuo a partir da raiz). Arestas aceitas ficam <span style="color:#10b981;font-weight:bold;">verdes</span> e arestas rejeitadas por formarem ciclo ficam <span style="color:#ef4444;font-weight:bold;">vermelhas tracejadas</span>.
+          </div>
+          <div class="scada-grid" style="grid-template-columns: 1.55fr 1fr;">
+            <div class="scada-synoptic" style="background: #030816; border: 1px solid #1e3a5f; padding: 1rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <strong style="color: #fbbf24; font-family: var(--font-mono); font-size: 0.85rem;">
+                  TOPOLOGIA DE INFRAESTRUTURA (ELETRODUTOS SCADA, PIPE RACKS & BALIZAS RFID)
+                </strong>
+                <span id="mst-step-indicator" style="font-family: var(--font-mono); font-size: 0.78rem; color: #38bdf8;">Pronto</span>
+              </div>
+              <div class="synoptic-svg-wrap" style="height: 410px; width: 100%;">
+                <svg id="mst-svg" viewBox="0 0 860 410" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+
+            <div class="scada-controls-panel" style="background: #0a1628; border-color: #1e3a5f;">
+              <h4 style="color: #fbbf24; font-family: var(--font-mono); font-size: 0.92rem; margin-bottom: 0.75rem; border-bottom: 1px solid #1e3a5f; padding-bottom: 0.4rem;">
+                🎛️ CONTROLE KRUSKAL & PRIM
+              </h4>
+              <div style="margin-bottom: 0.75rem;">
+                <label style="font-size: 0.78rem; color: #94a3b8; font-family: var(--font-mono); display: block; margin-bottom: 0.3rem;">Topologia da Planta:</label>
+                <select id="mst-topology-select" style="width: 100%; background: #040d1a; color: #e2e8f0; border: 1px solid #1e3a5f; padding: 0.45rem; border-radius: 6px; font-family: var(--font-mono); font-size: 0.8rem;">
+                  <option value="agv8">Malha Completa Galpão AGV (8 Estações, 13 Rotas = 289 m → MST 139 m)</option>
+                  <option value="npk6">Núcleo de Subestações AGV (6 Unidades, 9 Rotas = 138 m → MST 72 m)</option>
+                </select>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.85rem;">
+                <button id="btn-mst-kruskal-step" class="btn btn-primary" style="padding: 0.5rem; font-size: 0.8rem; justify-content: center; background: #0284c7;">
+                  ▶️ Passo Kruskal (Union-Find)
+                </button>
+                <button id="btn-mst-kruskal-all" class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem; justify-content: center; border-color: #38bdf8; color: #bae6fd;">
+                  ⏩ Kruskal Completo
+                </button>
+                <button id="btn-mst-prim-step" class="btn btn-primary" style="padding: 0.5rem; font-size: 0.8rem; justify-content: center; background: #059669;">
+                  ▶️ Passo Prim (Min-Heap)
+                </button>
+                <button id="btn-mst-prim-all" class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem; justify-content: center; border-color: #10b981; color: #6ee7b7;">
+                  ⏩ Prim Completo
+                </button>
+              </div>
+              <button id="btn-mst-reset" class="btn btn-outline" style="width: 100%; padding: 0.45rem; font-size: 0.8rem; justify-content: center; margin-bottom: 0.85rem;">
+                🔄 Reiniciar Malha MST
+              </button>
+
+              <div style="background: #040d1a; border: 1px solid #1e3a5f; border-radius: 8px; padding: 0.75rem; margin-bottom: 0.85rem; font-family: var(--font-mono); font-size: 0.78rem;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                  <div>
+                    <small style="color: #64748b; display: block;">Custo Bruto Malha:</small>
+                    <strong id="mst-kpi-total" style="color: #94a3b8; font-size: 1rem;">289 m</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Custo MST Acumulado:</small>
+                    <strong id="mst-kpi-cost" style="color: #10b981; font-size: 1rem;">0 m</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Arestas Aceitas / Meta:</small>
+                    <strong id="mst-kpi-edges" style="color: #38bdf8; font-size: 0.95rem;">0 / 7</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Economia de CAPEX:</small>
+                    <strong id="mst-kpi-saving" style="color: #fbbf24; font-size: 0.95rem;">51.90% (-150 m)</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div id="mst-log" style="background: #020712; border: 1px solid #1e293b; border-radius: 6px; height: 145px; overflow-y: auto; padding: 0.6rem; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.45; color: #cbd5e1;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =================================================
+             MODO 2: COMPRESSÃO DE TELEMETRIA (HUFFMAN + CRC-16)
+             ================================================= -->
+        <div id="sim-mode-2" class="sim-mode-panel">
+          <div class="callout callout-info" style="margin: 0 0 1rem; padding: 0.7rem 1rem; font-size: 0.88rem;">
+            <strong>📡 Modo 2 — Codificação de Huffman & Quadro Industrial CRC-16 (Aula 20):</strong> Clique em um estado de telemetria do AGV/Planta para visualizar o caminho de bits na Árvore de Huffman, o quadro hexadecimal <code>[0xA5 | Len | Payload | CRC-16]</code> e teste a injeção de ruído EMI para ver a rejeição automática por falha de CRC!
+          </div>
+          <div class="scada-grid" style="grid-template-columns: 1.55fr 1fr;">
+            <div class="scada-synoptic" style="background: #030816; border: 1px solid #1e3a5f; padding: 1rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <strong style="color: #38bdf8; font-family: var(--font-mono); font-size: 0.85rem;">
+                  ÁRVORE DE HUFFMAN ÓTIMA (PREFIX-FREE • H(S)=0.6480 bits • L=1.1850 bits)
+                </strong>
+                <span id="huff-active-symbol" style="font-family: var(--font-mono); font-size: 0.78rem; color: #10b981;">Símbolo: 00000 → '0' (1 bit)</span>
+              </div>
+              <div class="synoptic-svg-wrap" style="height: 350px; width: 100%;">
+                <svg id="huffman-svg" viewBox="0 0 860 350" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+              <div id="huff-frame-box" style="margin-top: 0.65rem; background: #040d1a; border: 1px solid #1e3a5f; border-radius: 6px; padding: 0.6rem; font-family: var(--font-mono); font-size: 0.78rem; color: #e2e8f0;"></div>
+            </div>
+
+            <div class="scada-controls-panel" style="background: #0a1628; border-color: #1e3a5f;">
+              <h4 style="color: #38bdf8; font-family: var(--font-mono); font-size: 0.92rem; margin-bottom: 0.75rem; border-bottom: 1px solid #1e3a5f; padding-bottom: 0.4rem;">
+                🎛️ TRANSMISSOR CLP/AGV → SCADA
+              </h4>
+              <small style="color: #94a3b8; font-family: var(--font-mono); display: block; margin-bottom: 0.4rem;">Transmitir Pacote de Estado:</small>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-bottom: 0.75rem;">
+                <button class="btn btn-outline huff-sym-btn" data-sym="00000" style="padding: 0.45rem; font-size: 0.76rem; border-color: #10b981; color: #6ee7b7;">
+                  🟢 00000 Nominal (90% → 0)
+                </button>
+                <button class="btn btn-outline huff-sym-btn" data-sym="00010" style="padding: 0.45rem; font-size: 0.76rem; border-color: #38bdf8; color: #bae6fd;">
+                  🔵 00010 Bateria/Nível (4% → 10)
+                </button>
+                <button class="btn btn-outline huff-sym-btn" data-sym="10000" style="padding: 0.45rem; font-size: 0.76rem; border-color: #f59e0b; color: #fde68a;">
+                  🟡 10000 Obstáculo/Pressão (110)
+                </button>
+                <button class="btn btn-outline huff-sym-btn" data-sym="01000" style="padding: 0.45rem; font-size: 0.76rem; border-color: #fb923c; color: #fed7aa;">
+                  🟠 01000 Sobretemp (1110)
+                </button>
+                <button class="btn btn-outline huff-sym-btn" data-sym="00100" style="padding: 0.45rem; font-size: 0.76rem; border-color: #c084fc; color: #e9d5ff;">
+                  🟣 00100 Vibração Guia (11110)
+                </button>
+                <button class="btn btn-outline huff-sym-btn" data-sym="00001" style="padding: 0.45rem; font-size: 0.76rem; border-color: #ef4444; color: #fca5a5;">
+                  🔴 00001 ESD Trip (11111)
+                </button>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.75rem;">
+                <button id="btn-huff-burst" class="btn btn-primary" style="padding: 0.5rem; font-size: 0.78rem; justify-content: center; background: #0284c7;">
+                  🚀 Rajada 100 Pacotes (Monte Carlo)
+                </button>
+                <button id="btn-huff-noise" class="btn btn-outline" style="padding: 0.5rem; font-size: 0.78rem; justify-content: center; border-color: #ef4444; color: #fca5a5;">
+                  ⚡ Injetar Ruído EMI (Flip Bit)
+                </button>
+              </div>
+
+              <div style="background: #040d1a; border: 1px solid #1e3a5f; border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem; font-family: var(--font-mono); font-size: 0.76rem;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem;">
+                  <div>
+                    <small style="color: #64748b; display: block;">Bits Fixos (5b/amostra):</small>
+                    <strong id="huff-kpi-raw" style="color: #94a3b8;">5 bits</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Bits Huffman Comprimidos:</small>
+                    <strong id="huff-kpi-comp" style="color: #10b981;">1 bit</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Economia Teórica / Real:</small>
+                    <strong id="huff-kpi-ratio" style="color: #fbbf24;">76.30% (L=1.185b)</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Integridade CRC-16:</small>
+                    <strong id="huff-kpi-crc" style="color: #10b981;">VÁLIDO (ACK)</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div id="huff-log" style="background: #020712; border: 1px solid #1e293b; border-radius: 6px; height: 135px; overflow-y: auto; padding: 0.6rem; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.45; color: #cbd5e1;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =================================================
+             MODO 3: VISUALIZADOR BST VS ÁRVORE AVL AUTO-BALANCEADA
+             ================================================= -->
+        <div id="sim-mode-3" class="sim-mode-panel">
+          <div class="callout callout-info" style="margin: 0 0 1rem; padding: 0.7rem 1rem; font-size: 0.88rem;">
+            <strong>⚖️ Modo 3 — Indexador de Timestamps SCADA: BST Simples vs. Árvore AVL (Aula 21):</strong> Insira chaves de prioridades/timestamps, teste a <strong>Sequência Ordenada Crítica <code>10, 20, 30, 40, 50, 60</code></strong> (veja como a BST degenera em linha $h=6$ enquanto a AVL aplica Rotações RR mantendo $h=3$ e $BF \in \{-1,0,+1\}$) e execute travessias animadas!
+          </div>
+          <div class="scada-grid" style="grid-template-columns: 1.55fr 1fr;">
+            <div class="scada-synoptic" style="background: #030816; border: 1px solid #1e3a5f; padding: 1rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <strong id="avl-canvas-title" style="color: #10b981; font-family: var(--font-mono); font-size: 0.85rem;">
+                  VISUALIZADOR DE ÁRVORE AUTO-BALANCEADA AVL (FATOR DE BALANCEAMENTO BF EM CADA NÓ)
+                </strong>
+                <span id="avl-rotation-badge" style="font-family: var(--font-mono); font-size: 0.76rem; color: #fbbf24;">Última op: Balanceada</span>
+              </div>
+              <div class="synoptic-svg-wrap" style="height: 365px; width: 100%;">
+                <svg id="avl-svg" viewBox="0 0 860 365" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+              <div id="avl-traversal-bar" style="margin-top: 0.55rem; background: #040d1a; border: 1px solid #1e3a5f; border-radius: 6px; padding: 0.45rem 0.7rem; font-family: var(--font-mono); font-size: 0.78rem; color: #38bdf8;">
+                Saída de Travessia / Busca: (clique em Pre-Order, In-Order ou Post-Order)
+              </div>
+            </div>
+
+            <div class="scada-controls-panel" style="background: #0a1628; border-color: #1e3a5f;">
+              <h4 style="color: #10b981; font-family: var(--font-mono); font-size: 0.92rem; margin-bottom: 0.65rem; border-bottom: 1px solid #1e3a5f; padding-bottom: 0.4rem;">
+                🎛️ OPERAÇÕES BST & AVL
+              </h4>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-bottom: 0.65rem;">
+                <button id="btn-mode-avl" class="btn btn-primary" style="padding: 0.45rem; font-size: 0.78rem; justify-content: center; background: #059669;">
+                  ⚖️ Modo Árvore AVL
+                </button>
+                <button id="btn-mode-bst" class="btn btn-outline" style="padding: 0.45rem; font-size: 0.78rem; justify-content: center;">
+                  🌿 Modo BST Simples
+                </button>
+              </div>
+
+              <div style="display: flex; gap: 0.4rem; margin-bottom: 0.55rem;">
+                <input id="avl-input-val" type="number" min="1" max="999" placeholder="Timestamp/Chave (ex: 42)" style="flex: 1; background: #040d1a; border: 1px solid #1e3a5f; color: #fff; padding: 0.4rem 0.6rem; border-radius: 6px; font-family: var(--font-mono); font-size: 0.8rem;">
+                <button id="btn-avl-insert" class="btn btn-primary" style="padding: 0.4rem 0.75rem; font-size: 0.78rem; background: #0284c7;">+ Inserir</button>
+                <button id="btn-avl-search" class="btn btn-outline" style="padding: 0.4rem 0.75rem; font-size: 0.78rem; border-color: #f59e0b; color: #fde68a;">🔍 Buscar</button>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-bottom: 0.65rem;">
+                <button id="btn-avl-seq-critica" class="btn btn-outline" style="padding: 0.42rem; font-size: 0.75rem; justify-content: center; border-color: #ef4444; color: #fca5a5;">
+                  🔥 Seq. Ordenada (10..60)
+                </button>
+                <button id="btn-avl-random" class="btn btn-outline" style="padding: 0.42rem; font-size: 0.75rem; justify-content: center; border-color: #38bdf8; color: #bae6fd;">
+                  🎲 +1 Chave Aleatória
+                </button>
+                <button id="btn-avl-rebalance" class="btn btn-outline" style="padding: 0.42rem; font-size: 0.75rem; justify-content: center; border-color: #10b981; color: #6ee7b7;">
+                  ✨ Converter BST → AVL
+                </button>
+                <button id="btn-avl-clear" class="btn btn-outline" style="padding: 0.42rem; font-size: 0.75rem; justify-content: center;">
+                  🗑️ Limpar Árvore
+                </button>
+              </div>
+
+              <small style="color: #94a3b8; font-family: var(--font-mono); display: block; margin-bottom: 0.3rem;">Travessias Animadas (Aulas 21A/21B):</small>
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.4rem; margin-bottom: 0.65rem;">
+                <button id="btn-trav-pre" class="btn btn-outline" style="padding: 0.38rem; font-size: 0.74rem; justify-content: center;">Pre-Order</button>
+                <button id="btn-trav-in" class="btn btn-outline" style="padding: 0.38rem; font-size: 0.74rem; justify-content: center; border-color: #38bdf8; color: #38bdf8;">In-Order</button>
+                <button id="btn-trav-post" class="btn btn-outline" style="padding: 0.38rem; font-size: 0.74rem; justify-content: center;">Post-Order</button>
+              </div>
+
+              <div style="background: #040d1a; border: 1px solid #1e3a5f; border-radius: 8px; padding: 0.65rem; margin-bottom: 0.65rem; font-family: var(--font-mono); font-size: 0.76rem;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.4rem;">
+                  <div>
+                    <small style="color: #64748b; display: block;">Total Nós:</small>
+                    <strong id="avl-kpi-nodes" style="color: #38bdf8;">6</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Altura $h$:</small>
+                    <strong id="avl-kpi-height" style="color: #10b981;">3</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Max $|BF|$:</small>
+                    <strong id="avl-kpi-bf" style="color: #fbbf24;">1 (OK)</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div id="avl-log" style="background: #020712; border: 1px solid #1e293b; border-radius: 6px; height: 115px; overflow-y: auto; padding: 0.55rem; font-family: var(--font-mono); font-size: 0.73rem; line-height: 1.45; color: #cbd5e1;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =================================================
+             MODO 4: RRT CONTÍNUA + KD-TREE LIDAR
+             ================================================= -->
+        <div id="sim-mode-4" class="sim-mode-panel">
+          <div class="callout callout-info" style="margin: 0 0 1rem; padding: 0.7rem 1rem; font-size: 0.88rem;">
+            <strong>🚜 Modo 4 — Planejamento Contínuo RRT + Indexação Espacial LiDAR KD-Tree (Aulas 22 e 26):</strong> Clique diretamente no mapa do corredor para <strong>adicionar obstáculos</strong> (ou consultar o obstáculo mais próximo via KD-Tree) e dispare a <strong>RRT</strong> para ver a árvore explorada, as partições ortogonais da KD-Tree e a trajetória suavizada do AGV!
+          </div>
+          <div class="scada-grid" style="grid-template-columns: 1.55fr 1fr;">
+            <div class="scada-synoptic" style="background: #030816; border: 1px solid #1e3a5f; padding: 1rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <strong style="color: #38bdf8; font-family: var(--font-mono); font-size: 0.85rem;">
+                  ESPAÇO CONTÍNUO DO CORREDOR AGV (C_free • RRT + PARTIÇÕES KD-TREE 2D)
+                </strong>
+                <small style="color: #94a3b8; font-family: var(--font-mono);">Clique no canvas para inserir obstáculo LiDAR</small>
+              </div>
+              <div class="synoptic-svg-wrap" style="height: 410px; width: 100%; background: #020611; border-radius: 6px; overflow: hidden;">
+                <canvas id="rrt-canvas" width="840" height="410" style="width: 100%; height: 100%; display: block; cursor: crosshair;"></canvas>
+              </div>
+            </div>
+
+            <div class="scada-controls-panel" style="background: #0a1628; border-color: #1e3a5f;">
+              <h4 style="color: #38bdf8; font-family: var(--font-mono); font-size: 0.92rem; margin-bottom: 0.75rem; border-bottom: 1px solid #1e3a5f; padding-bottom: 0.4rem;">
+                🎛️ MOTOR RRT & KD-TREE LIDAR
+              </h4>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.75rem;">
+                <button id="btn-rrt-run" class="btn btn-primary" style="padding: 0.5rem; font-size: 0.8rem; justify-content: center; background: #059669;">
+                  🚀 Expandir RRT + Suavizar
+                </button>
+                <button id="btn-kdtree-toggle" class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem; justify-content: center; border-color: #38bdf8; color: #bae6fd;">
+                  📐 Partições KD-Tree: ON
+                </button>
+                <button id="btn-rrt-preset-obs" class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem; justify-content: center; border-color: #f59e0b; color: #fde68a;">
+                  🚧 Obstáculos de Corredor
+                </button>
+                <button id="btn-rrt-clear-obs" class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem; justify-content: center;">
+                  🗑️ Limpar Obstáculos
+                </button>
+              </div>
+
+              <div style="background: #040d1a; border: 1px solid #1e3a5f; border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem; font-family: var(--font-mono); font-size: 0.76rem;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem;">
+                  <div>
+                    <small style="color: #64748b; display: block;">Nós RRT Explorados:</small>
+                    <strong id="rrt-kpi-nodes" style="color: #38bdf8;">0 nós</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Caminho Bruto → Suave:</small>
+                    <strong id="rrt-kpi-path" style="color: #10b981;">--</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Obstáculo Mais Próximo (KD):</small>
+                    <strong id="rrt-kpi-nn" style="color: #fbbf24;">-- px</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Comparações KD vs Linear:</small>
+                    <strong id="rrt-kpi-comps" style="color: #c084fc;">O(log N)</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div id="rrt-log" style="background: #020712; border: 1px solid #1e293b; border-radius: 6px; height: 155px; overflow-y: auto; padding: 0.6rem; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.45; color: #cbd5e1;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =================================================
+             MODO 5: BEHAVIOR TREE (50 HZ) + ID3/CART PREDITIVA
+             ================================================= -->
+        <div id="sim-mode-5" class="sim-mode-panel">
+          <div class="callout callout-info" style="margin: 0 0 1rem; padding: 0.7rem 1rem; font-size: 0.88rem;">
+            <strong>🧠 Modo 5 — Behavior Tree a 50 Hz + Diagnóstico Preditivo ID3/CART (Aulas 25 e 27):</strong> Altere os sensores do Visão-AGV em tempo real para observar a propagação do pulso <code>Tick()</code> na Behavior Tree (<span style="color:#10b981;font-weight:bold;">SUCCESS</span>, <span style="color:#38bdf8;font-weight:bold;">RUNNING</span>, <span style="color:#ef4444;font-weight:bold;">FAILURE</span>) e a classificação diagnóstica na Árvore de Decisão ID3/CART com cálculo instantâneo de Entropia e Impureza de Gini!
+          </div>
+          <div class="scada-grid" style="grid-template-columns: 1.55fr 1fr;">
+            <div class="scada-synoptic" style="background: #030816; border: 1px solid #1e3a5f; padding: 1rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <strong style="color: #c084fc; font-family: var(--font-mono); font-size: 0.85rem;">
+                  ÁRVORE DE COMPORTAMENTO (BEHAVIOR TREE 50 Hz) + CLASSIFICADOR ID3/CART
+                </strong>
+                <span id="bt-active-action" style="font-family: var(--font-mono); font-size: 0.78rem; color: #10b981;">Ação Ativa: Follow-Me Nominal</span>
+              </div>
+              <div class="synoptic-svg-wrap" style="height: 410px; width: 100%;">
+                <svg id="bt-svg" viewBox="0 0 860 410" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+
+            <div class="scada-controls-panel" style="background: #0a1628; border-color: #1e3a5f;">
+              <h4 style="color: #c084fc; font-family: var(--font-mono); font-size: 0.92rem; margin-bottom: 0.65rem; border-bottom: 1px solid #1e3a5f; padding-bottom: 0.4rem;">
+                🎛️ SENSORES EM TEMPO REAL (AGV & MOTOR M-301)
+              </h4>
+
+              <div style="margin-bottom: 0.55rem;">
+                <label style="display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.8rem; color: #fca5a5; cursor: pointer;">
+                  <input type="checkbox" id="bt-esd200"> 🚨 Botão de Emergência ESD-200 / Gás VIB (&gt;7.5 mm/s)
+                </label>
+              </div>
+
+              <div style="margin-bottom: 0.55rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-family: var(--font-mono);">
+                  <span>Distância LiDAR CAM-102:</span>
+                  <strong id="bt-val-lidar" style="color: #38bdf8;">2.4 m</strong>
+                </div>
+                <input type="range" id="bt-slider-lidar" min="0.2" max="4.0" step="0.1" value="2.4" style="width: 100%;">
+              </div>
+
+              <div style="margin-bottom: 0.55rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-family: var(--font-mono);">
+                  <span>Bateria BT-201 (SoC %):</span>
+                  <strong id="bt-val-bat" style="color: #10b981;">78 %</strong>
+                </div>
+                <input type="range" id="bt-slider-bat" min="5" max="100" step="1" value="78" style="width: 100%;">
+              </div>
+
+              <div style="margin-bottom: 0.55rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-family: var(--font-mono);">
+                  <span>Vibração Motor M-301 (mm/s):</span>
+                  <strong id="bt-val-vib" style="color: #fbbf24;">2.1 mm/s</strong>
+                </div>
+                <input type="range" id="bt-slider-vib" min="0.5" max="12.0" step="0.1" value="2.1" style="width: 100%;">
+              </div>
+
+              <div style="margin-bottom: 0.65rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-family: var(--font-mono);">
+                  <span>Temperatura Motor M-301 (°C):</span>
+                  <strong id="bt-val-temp" style="color: #fb923c;">58 °C</strong>
+                </div>
+                <input type="range" id="bt-slider-temp" min="35" max="110" step="1" value="58" style="width: 100%;">
+              </div>
+
+              <div style="background: #040d1a; border: 1px solid #1e3a5f; border-radius: 8px; padding: 0.7rem; margin-bottom: 0.65rem; font-family: var(--font-mono); font-size: 0.75rem;">
+                <div style="margin-bottom: 0.35rem;">
+                  <span style="color: #94a3b8;">Diagnóstico ID3/CART (M-301):</span>
+                  <strong id="id3-diag-label" style="color: #10b981; display: block; font-size: 0.86rem; margin-top: 2px;">✅ NORMAL (Operação Segura)</strong>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; border-top: 1px solid #1e293b; padding-top: 0.35rem;">
+                  <div>
+                    <small style="color: #64748b; display: block;">Entropia / Ganho IG:</small>
+                    <strong id="id3-kpi-entropy" style="color: #38bdf8;">H=0.00b | IG=0.764b</strong>
+                  </div>
+                  <div>
+                    <small style="color: #64748b; display: block;">Impureza de Gini Nó:</small>
+                    <strong id="id3-kpi-gini" style="color: #fbbf24;">Gini = 0.000 (Puro)</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div id="bt-log" style="background: #020712; border: 1px solid #1e293b; border-radius: 6px; height: 95px; overflow-y: auto; padding: 0.5rem; font-family: var(--font-mono); font-size: 0.73rem; line-height: 1.4; color: #cbd5e1;"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================
+         3. DOCUMENTAÇÃO DETALHADA EM ABAS (AULAS 19 A 27)
+         =================================================== -->
+    <section id="aulas-detalhadas" style="margin-top: 4rem; margin-bottom: 5rem;">
+      <div class="section-header">
+        <span class="section-tag" style="color: #fbbf24;">Memorial Técnico-Matemático Completo • Aulas 19 a 27</span>
+        <h2 class="section-title">Documentação Detalhada por Aula (Abas Interativas)</h2>
+        <p class="section-subtitle">
+          Selecione qualquer aula abaixo (ou clique em <code>Mostrar Todas</code>) para consultar a fundamentação matemática, algoritmos, diagramas, figuras geradas nos notebooks e links diretos para o repositório GitHub.
+        </p>
+      </div>
+
+      <!-- Barra de Abas das Aulas 19 a 27 -->
+      <div class="lesson-tabs" id="lesson-tabs-bar">
+        <button class="lesson-tab-btn active" data-lesson="aula19">🔌 Aula 19: Kruskal & Prim</button>
+        <button class="lesson-tab-btn" data-lesson="aula20">📡 Aula 20: Huffman</button>
+        <button class="lesson-tab-btn" data-lesson="aula21">⚖️ Aula 21: BDT & AVL</button>
+        <button class="lesson-tab-btn" data-lesson="aula22">🚜 Aula 22: RRT</button>
+        <button class="lesson-tab-btn" data-lesson="aula23">🌐 Aula 23: STP & RSTP</button>
+        <button class="lesson-tab-btn" data-lesson="aula24">🚦 Aula 24: Redes de Petri</button>
+        <button class="lesson-tab-btn" data-lesson="aula25">🤖 Aula 25: Behavior Trees</button>
+        <button class="lesson-tab-btn" data-lesson="aula26">📐 Aula 26: KD-Trees</button>
+        <button class="lesson-tab-btn" data-lesson="aula27">🧠 Aula 27: ID3 & CART</button>
+        <button class="lesson-tab-btn" data-lesson="all">📚 Mostrar Todas (19–27)</button>
+      </div>
+
+      <!-- =================================================
+           ABA AULA 19
+           ================================================= -->
+      <article id="pane-aula19" class="card lesson-tab-pane active" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+          <span class="module-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);">Aula 19 • Árvores Geradoras Mínimas (MST)</span>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">Kruskal ($\mathcal{O}(|E|\log|E|)$) & Prim ($\mathcal{O}(|E|+|V|\log|V|)$)</span>
+        </div>
+        <h3 class="card-title">Aula 19: Algoritmos de Kruskal e Prim na Otimização de Pipe Racks, Cabeamento SCADA e Malha AGV</h3>
+        <div class="gh-links-bar">
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_19_algoritmos_de_kruskal_e_prim.md" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">📄 Ver Memorial Aula 19 (.md) no GitHub</a>
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_19_kruskal_prim.ipynb" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: #f59e0b; color: #fde68a;">🐍 Abrir Notebook Executado (.ipynb)</a>
+        </div>
+        <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
+          <h4 style="color: #fbbf24; margin: 1rem 0 0.4rem;">1. Formulação Matemática de Árvore Geradora Mínima (MST)</h4>
+          <p>
+            Seja $G = (V, E, w)$ um grafo conexo, não-dirigido e ponderado onde $V$ representa as estações do AGV / unidades de processo e $w: E \to \mathbb{R}^+$ representa o comprimento físico em metros de eletrodutos blindados, fibra óptica e <em>pipe racks</em>. Uma <strong>Árvore Geradora Mínima (MST)</strong> $T^* = (V, E_T)$ é um subgrafo conexo acíclico com $|E_T| = |V| - 1$ que minimiza o funcional de custo de implantação (CAPEX):
+          </p>
+          $$W(T^*) = \min_{T \in \mathcal{T}(G)} \sum_{e \in E(T)} w(e), \qquad \text{com } |E(T^*)| = |V| - 1 \;\;\text{e}\;\; \nu(T^*) = |E_T| - |V| + 1 = 0 \text{ ciclos}$$
+
+          <h4 style="color: #fbbf24; margin: 1.1rem 0 0.4rem;">2. Dualidade Operacional: Kruskal (Union-Find) vs. Prim (Min-Heap)</h4>
+          <div class="table-responsive" style="margin-bottom: 1rem;">
+            <table>
+              <thead>
+                <tr><th>Critério de Engenharia</th><th>Algoritmo de Kruskal (1956)</th><th>Algoritmo de Prim (Jarník 1930 / Prim 1957)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Invariante Estrutural</strong></td><td>Mantém uma <strong>floresta acíclica</strong> de componentes disjuntas que se fundem até restar 1 única árvore.</td><td>Mantém <strong>uma única árvore conexa</strong> $V_T$ que cresce continuamente a partir da raiz $r$.</td></tr>
+                <tr><td><strong>Estrutura de Dados Chave</strong></td><td>Conjuntos Disjuntos (<em>Union-Find</em>) com compressão de caminho e união por posto ($\mathcal{O}(\alpha(|V|)) \approx \mathcal{O}(1)$).</td><td>Fila de Prioridade Mínima (<em>Min-Heap</em> binário / Fibonacci) mantendo o corte mínimo $(V_T, V \setminus V_T)$.</td></tr>
+                <tr><td><strong>Complexidade Assintótica</strong></td><td>$\mathcal{O}(|E| \log |E|) = \mathcal{O}(|E| \log |V|)$ (ideal p/ grafos esparsos).</td><td>$\mathcal{O}(|E| \log |V|)$ (binário) ou $\mathcal{O}(|E| + |V|\log |V|)$ (Fibonacci).</td></tr>
+                <tr><td><strong>Critério de Aplicação na Planta</strong></td><td><strong>Projeto Básico (FEED) Offline:</strong> Contratação global dos trechos mais curtos de tubulação e bandejas em frentes paralelas.</td><td><strong>Comissionamento Progressivo em Campo:</strong> Energização contínua a partir do CCM / Subestação Raiz (<code>ST-01</code> / <code>TQ-101</code>) sem ilhas isoladas.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style="color: #fbbf24; margin: 1.1rem 0 0.4rem;">3. Resultados Numéricos Auditados (Núcleo 6 Unidades vs. Galpão Expandido 8 Estações)</h4>
+          <p>
+            Nos notebooks da Etapa 03, avaliamos tanto o <strong>Núcleo de Subestações AGV ($|V|=6, |E|=9$, soma bruta $138\text{ m}$)</strong> quanto a <strong>Malha Expandida do Galpão AGV ($|V|=8, |E|=13$, soma bruta $289\text{ m}$)</strong>:
+          </p>
+          <ul style="padding-left: 1.25rem; color: var(--text-muted); margin-bottom: 1rem;">
+            <li><strong>Núcleo de 6 Unidades (<code>TQ-101</code>, <code>B-101</code>, <code>CEL-101</code>, <code>T-101</code>, <code>S-101</code>, <code>TQ-201</code>):</strong> $W_{\text{Kruskal}} = W_{\text{Prim}} = 12 + 13 + 14 + 15 + 18 = \mathbf{72\text{ m}}$ ($5$ arestas selecionadas e $4$ rejeitadas por ciclo, gerando economia de $\mathbf{66\text{ m}}$ ou $\mathbf{47{,}83\%}$).</li>
+            <li><strong>Malha Completa de 8 Estações do AGV (<code>ST-01</code> a <code>EXP-601</code>):</strong> $W_{\text{Kruskal}} = W_{\text{Prim}} = 14 + 16 + 18 + 19 + 22 + 24 + 26 = \mathbf{139\text{ m}}$ ($7$ arestas na MST contra $289\text{ m}$ da malha bruta, gerando economia de $\mathbf{150\text{ m}}$ ou $\mathbf{51{,}90\%}$).</li>
+          </ul>
+
+          <figure class="doc-figure">
+            <img src="img/Algo_Kruscal_Prim.jpeg" alt="Comparação Visual entre o Grafo Original e as Árvores Geradoras Mínimas de Kruskal e Prim">
+            <figcaption>Figura 19.1 — Simulação Computacional Executada: Malha Original vs. MST de Kruskal e Prim ($W_{\text{Kruskal}} = W_{\text{Prim}} = 72\text{ m}$, economia de $47{,}8\%$ no núcleo de processo).</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <!-- =================================================
+           ABA AULA 20
+           ================================================= -->
+      <article id="pane-aula20" class="card lesson-tab-pane" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+          <span class="module-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);">Aula 20 • Compressão de Telemetria</span>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">Árvore de Huffman, Entropia de Shannon & Quadro CRC-16</span>
+        </div>
+        <h3 class="card-title">Aula 20: Codificação de Huffman Aplicada à Telemetria Sem Fio CLP/AGV $\leftrightarrow$ SCADA-Core</h3>
+        <div class="gh-links-bar">
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_20_codificacao_de_huffman.md" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">📄 Ver Memorial Aula 20 (.md) no GitHub</a>
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_20_codificacao_huffman.ipynb" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: #38bdf8; color: #bae6fd;">🐍 Abrir Notebook Executado (.ipynb)</a>
+        </div>
+        <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
+          <h4 style="color: #38bdf8; margin: 1rem 0 0.4rem;">1. Entropia de Shannon $H(S)$ e Teorema da Codificação de Fonte</h4>
+          <p>
+            A cada ciclo de varredura, a remota de campo transmite o vetor de estado de 5 bits $s_i = [\text{LID-102}, \text{TT-301}, \text{VIB-201}, \text{BT-201}, \text{ESD}]$. Em codificação fixa, $L_{\text{fixo}} = 5{,}0\text{ bits/símbolo}$. Como a operação nominal (`00000`) responde por $p_1 = 0{,}90$, a <strong>Entropia de Shannon</strong> estabelece o limite inferior teórico da informação:
+          </p>
+          $$H(S) = -\sum_{i=1}^6 p_i \log_2(p_i) = \mathbf{0{,}6480\text{ bits/símbolo}}, \qquad L_{\text{Huffman}} = \sum_{i=1}^6 p_i l_i = \mathbf{1{,}1850\text{ bits/símbolo}} \implies \eta = 1 - \frac{1{,}1850}{5{,}0000} = \mathbf{76{,}30\%}$$
+
+          <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">2. Propriedade do Prefixo (Prefix-Free) e Mitigação de Ruído EMI via Quadro CRC-16</h4>
+          <p>
+            Na Árvore de Huffman, todos os símbolos residem exclusivamente nas <strong>folhas</strong> ($\text{ramo esquerdo} = 0$, $\text{ramo direito} = 1$). Nenhum código é prefixo de outro, permitindo decodificação instantânea sem separadores. Contudo, como a inversão de 1 bit por interferência eletromagnética (EMI) de inversores de frequência causaria perda de sincronismo de fronteira de símbolo, encapsulamos os blocos em quadros industriais determinísticos:
+          </p>
+          $$\text{Quadro Industrial: } \big[\;\underbrace{\text{0xA5}}_{\text{Sync (1B)}} \;\big|\; \underbrace{\text{Len}}_{\text{1B}} \;\big|\; \underbrace{\text{Payload Comprimido Huffman}}_{\text{Bits variáveis}} \;\big|\; \underbrace{\text{CRC-16-CCITT (Polinômio } 0\text{x1021)}}_{\text{Verificação (2B)}}\;\big]$$
+
+          <figure class="doc-figure">
+            <img src="img/Algo_Huffman.jpeg" alt="Árvore de Huffman e Desempenho de Compressão na Telemetria SCADA">
+            <figcaption>Figura 20.1 — Árvore Binária de Huffman Gerada em Python: Estado Nominal `00000` ($p=0{,}90$) mapeado na profundidade 1 (`0`) e estados de alarme na subárvore direita (`10` a `11111`), reduzindo $50.000\text{ bits}$ para $11.850\text{ bits}$ ($-76{,}30\%$).</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <!-- =================================================
+           ABA AULA 21
+           ================================================= -->
+      <article id="pane-aula21" class="card lesson-tab-pane" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+          <span class="module-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35);">Aula 21 • Árvores Binárias (BDT, BST & AVL)</span>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">Intertravamento $\mathcal{O}(1)$ & Indexação Auto-Balanceada $\mathcal{O}(\log_2 N)$</span>
+        </div>
+        <h3 class="card-title">Aula 21: Árvores Binárias de Decisão (SIS), Travessias e Árvore Auto-Balanceada AVL no Historiador SCADA</h3>
+        <div class="gh-links-bar">
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_21_arvores_binarias.md" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">📄 Ver Memorial Aula 21 (.md) no GitHub</a>
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_21_arvores_binarias.ipynb" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: #10b981; color: #6ee7b7;">🐍 Abrir Notebook Executado (.ipynb)</a>
+        </div>
+        <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
+          <h4 style="color: #10b981; margin: 1rem 0 0.4rem;">1. Parte A — Árvore Binária de Decisão (BDT) de Altura $h = 5$ no SIS</h4>
+          <p>
+            Na CPU do Sistema Instrumentado de Segurança (SIS IEC 61511), a avaliação hierárquica dos sensores (`ESD-200` $\to$ `LID-102` $\to$ `TT-301` $\to$ `VIB-201` $\to$ `BT-201`) garante que o número de comparações nunca ultrapasse a altura fixa $h = 5$, assegurando determinismo estrito $\mathcal{O}(1) &lt; 10\text{ ms}$.
+          </p>
+
+          <h4 style="color: #10b981; margin: 1.1rem 0 0.4rem;">2. Parte B — Degeneração da BST vs. Auto-Balanceamento AVL ($BF \in \{-1, 0, +1\}$)</h4>
+          <p>
+            No Historiador de Eventos do SCADA-Core, como os pacotes chegam ordenados por timestamp ($\tau_1 &lt; \tau_2 &lt; \dots &lt; \tau_N$), uma BST comum degenera em lista linear $\mathcal{O}(N)$. A <strong>Árvore AVL (Adelson-Velsky & Landis, 1962)</strong> monitora $BF(n) = h(\text{dir}) - h(\text{esq})$ e executa rotações locais em $\mathcal{O}(1)$ sempre que $|BF(n)| = 2$:
+          </p>
+          <div class="table-responsive" style="margin-bottom: 1rem;">
+            <table>
+              <thead>
+                <tr><th>Caso de Desbalanceamento</th><th>Condição de Sinal do $BF$</th><th>Operação Corretiva em $\mathcal{O}(1)$</th><th>Causa Típica no SCADA / AGV</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Caso RR (Dir-Dir)</strong></td><td>$BF(\text{pai}) = +2$ e $BF(\text{dir}) \ge 0$</td><td>Rotação Simples à Esquerda</td><td>Inserção monotônica de timestamps crescentes ($\tau_1 &lt; \tau_2 &lt; \tau_3$)</td></tr>
+                <tr><td><strong>Caso LL (Esq-Esq)</strong></td><td>$BF(\text{pai}) = -2$ e $BF(\text{esq}) \le 0$</td><td>Rotação Simples à Direita</td><td>Inserção de prioridades crescentes de urgência (menor chave)</td></tr>
+                <tr><td><strong>Caso RL (Dir-Esq)</strong></td><td>$BF(\text{pai}) = +2$ e $BF(\text{dir}) = -1$</td><td>Rotação Dupla Direita-Esquerda</td><td>Pacote atrasado por jitter Wi-Fi chegando entre dois timestamps</td></tr>
+                <tr><td><strong>Caso LR (Esq-Dir)</strong></td><td>$BF(\text{pai}) = -2$ e $BF(\text{esq}) = +1$</td><td>Rotação Dupla Esquerda-Direita</td><td>Reagendamento intermediário na fila de despacho de missões</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <figure class="doc-figure">
+            <img src="img/Arvore_binaria.jpeg" alt="Árvore Binária de Decisão (BDT) de Intertravamento do Célula CEL-101 e AGV">
+            <figcaption>Figura 21.1 — Topologia da Árvore Binária de Decisão (BDT) de altura $h=5$ implementada no SIS do SCADA-Core: curto-circuito por severidade garantindo resposta determinística em $\le 5$ comparações.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <!-- =================================================
+           ABA AULA 22
+           ================================================= -->
+      <article id="pane-aula22" class="card lesson-tab-pane" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+          <span class="module-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);">Aula 22 • Planejamento de Movimento Contínuo</span>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">Rapidly-Exploring Random Trees (RRT / RRT*)</span>
+        </div>
+        <h3 class="card-title">Aula 22: Árvores Aleatórias Exploradas Rapidamente (RRT) na Navegação Local do Visão-AGV</h3>
+        <div class="gh-links-bar">
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_22_arvores_aleatorias_exploradas_rapidamente_rrt.md" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">📄 Ver Memorial Aula 22 (.md) no GitHub</a>
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_22_rrt_agv.ipynb" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: #38bdf8; color: #bae6fd;">🐍 Abrir Notebook Executado (.ipynb)</a>
+        </div>
+        <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
+          <h4 style="color: #38bdf8; margin: 1rem 0 0.4rem;">1. Espaço de Configuração Livre $\mathcal{C}_{\text{free}}$ e Expansão Estocástica com Goal Bias</h4>
+          <p>
+            Quando a câmera <code>CAM-102</code> ou o LiDAR detecta uma obstrução parcial em um corredor largo do galpão, o AGV não precisa abortar a missão se houver largura livre suficiente para contorno lateral. Definimos o espaço de configuração livre com raio de inflação de segurança $r_{\text{seg}} = r_{\text{AGV}} + d_{\text{frenagem}}$:
+          </p>
+          $$\mathcal{C}_{\text{free}} = \mathcal{C} \setminus \bigcup_{j=1}^M \mathcal{B}(O_j, r_{\text{seg}}), \qquad q_{\text{new}} = \text{Steer}(q_{\text{near}}, q_{\text{rand}}, \Delta q) = q_{\text{near}} + \min(\Delta q, \|q_{\text{rand}}-q_{\text{near}}\|_2)\frac{q_{\text{rand}}-q_{\text{near}}}{\|q_{\text{rand}}-q_{\text{near}}\|_2}$$
+          <p>
+            A amostragem utiliza <strong>Goal Bias ($p_{\text{goal}} = 0{,}15$)</strong>: em $15\%$ das iterações sorteia-se $q_{\text{rand}} = q_{\text{goal}}$, acelerando a convergência em direção ao waypoint de saída. Em seguida, o pós-processador aplica <strong>Poda Gulosa por Linha de Visada (Shortcut Smoothing)</strong>, reduzindo o número de inflexões do servo de direção <code>Servo-X</code>.
+          </p>
+          <pre class="mermaid" style="background: #040b16; padding: 1rem; border-radius: 8px; border: 1px solid #1e3a5f;">
+flowchart LR
+  A["q_init (Posição AGV)"] --> B["Sorteio q_rand (Goal Bias 15%)"]
+  B --> C["Busca q_near na Árvore (via KD-Tree)"]
+  C --> D["Expansão Steer: q_new (passo Δq)"]
+  D --> E{"Segmento livre de colisão?"}
+  E -- "Sim" --> F["Insere q_new na RRT"]
+  E -- "Não" --> B
+  F --> G{"Atingiu q_goal?"}
+  G -- "Sim" --> H["Poda Gulosa (Path Smoothing) → Servo-X"]
+  G -- "Não" --> B
+          </pre>
+        </div>
+      </article>
+
+      <!-- =================================================
+           ABA AULA 23
+           ================================================= -->
+      <article id="pane-aula23" class="card lesson-tab-pane" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+          <span class="module-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);">Aula 23 • Redes Industriais Determinísticas</span>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">IEEE 802.1D (STP) & IEEE 802.1w (RSTP)</span>
+        </div>
+        <h3 class="card-title">Aula 23: Protocolos de Árvore Geradora (STP e RSTP) na Rede Industrial de Switches e Access Points do AGV</h3>
+        <div class="gh-links-bar">
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_23_protocolo_de_arvore_geradora_stp_e_rstp.md" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">📄 Ver Memorial Aula 23 (.md) no GitHub</a>
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_23_stp_rstp.ipynb" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: #f59e0b; color: #fde68a;">🐍 Abrir Notebook Executado (.ipynb)</a>
+        </div>
+        <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
+          <h4 style="color: #fbbf24; margin: 1rem 0 0.4rem;">1. O Paradoxo da Redundância de Camada 2 e Eleição da Root Bridge</h4>
+          <p>
+            A rede Ethernet industrial que interliga o servidor <code>SW-CORE-SCADA</code>, o CLP do Célula de Montagem (<code>SW-CÉLULA CNC</code>), o Almoxarifado (<code>SW-ALMOX</code>) e os Access Points Wi-Fi do AGV (<code>SW-AGV-AP</code>) possui enlaces físicos redundantes em anel/malha. Sem controle, quadros de broadcast (ARP, PROFINET Discovery) circulariam infinitamente em <strong>Broadcast Storm</strong>. O protocolo RSTP constrói uma árvore geradora ativa trocando quadros BPDU:
+          </p>
+          $$\text{Bridge ID (BID)} = \text{Prioridade (16 bits)} \;\|\; \text{MAC Address (48 bits)}, \qquad \text{Root Bridge} = \arg\min_{u \in V} \text{BID}(u)$$
+          <div class="table-responsive" style="margin: 0.85rem 0 1rem;">
+            <table>
+              <thead>
+                <tr><th>Papel da Porta RSTP</th><th>Estado de Encaminhamento</th><th>Função na Topologia de Rede do Galpão</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Root Port (RP)</strong></td><td><code>Forwarding</code> (Ativo)</td><td>Única porta de cada switch não-raiz com menor <em>Root Path Cost</em> rumo ao <code>SW-CORE-SCADA</code>.</td></tr>
+                <tr><td><strong>Designated Port (DP)</strong></td><td><code>Forwarding</code> (Ativo)</td><td>Porta representante de cada segmento de enlace ativo na árvore geradora.</td></tr>
+                <tr><td><strong>Alternate Port (AP)</strong></td><td><code>Discarding</code> (Bloqueado Lógico)</td><td>Corta o ciclo físico em operação normal, mas permanece pré-calculada para <strong>failover em $&lt; 50\text{ ms}$</strong>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <!-- =================================================
+           ABA AULA 24
+           ================================================= -->
+      <article id="pane-aula24" class="card lesson-tab-pane" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+          <span class="module-badge" style="background: rgba(192, 132, 252, 0.15); color: #c084fc; border: 1px solid rgba(192, 132, 252, 0.35);">Aula 24 • Sistemas a Eventos Discretos</span>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">Redes de Petri: Árvore de Atingibilidade & Cobertura ($\omega$)</span>
+        </div>
+        <h3 class="card-title">Aula 24: Redes de Petri — Árvores de Atingibilidade e Cobertura no Controle de Concorrência de Frotas AGV</h3>
+        <div class="gh-links-bar">
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_24_redes_de_petri.md" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">📄 Ver Memorial Aula 24 (.md) no GitHub</a>
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_24_redes_de_petri.ipynb" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: #c084fc; color: #e9d5ff;">🐍 Abrir Notebook Executado (.ipynb)</a>
+        </div>
+        <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
+          <h4 style="color: #c084fc; margin: 1rem 0 0.4rem;">1. Equação Fundamental de Estado e Exclusão Mútua em Cruzamentos</h4>
+          <p>
+            Para provar matematicamente que dois veículos (<code>AGV-01</code> e <code>AGV-02</code>) jamais ocuparão simultaneamente a zona crítica do cruzamento <code>AMO-301</code>, expandimos a <strong>Árvore de Atingibilidade $R(\mathcal{N}, M_0)$</strong> a partir da marcação inicial $M_0 = [1, 0, 1, 0, 1]^T$ (onde $p_5$ é o semáforo do cruzamento com 1 ficha):
+          </p>
+          $$M_{k+1} = M_k + (\text{Post} - \text{Pre}) \cdot \vec{\sigma} \quad \implies \quad \forall M \in R(\mathcal{N}, M_0), \;\; M(p_{\text{AGV1\_cruz}}) + M(p_{\text{AGV2\_cruz}}) + M(p_{\text{sem}}) = 1$$
+          <p>
+            Como as marcações são inteiras não-negativas ($M(p) \in \mathbb{N}_0$), segue que $M(p_{\text{AGV1\_cruz}}) + M(p_{\text{AGV2\_cruz}}) \le 1$ em 100% dos estados alcançáveis. Além disso, quando analisamos filas de paletes potencialmente ilimitadas, o <strong>Algoritmo de Karp-Miller</strong> introduz o símbolo $\omega$ sempre que uma marcação domina estritamente um ancestral ($M' &gt; M$), garantindo que a <strong>Árvore de Cobertura</strong> seja finita e auditável.
+          </p>
+        </div>
+      </article>
+
+      <!-- =================================================
+           ABA AULA 25
+           ================================================= -->
+      <article id="pane-aula25" class="card lesson-tab-pane" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+          <span class="module-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35);">Aula 25 • Arquitetura Reativa de Controle</span>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">Árvores de Comportamento (Behavior Trees — 50 Hz)</span>
+        </div>
+        <h3 class="card-title">Aula 25: Árvores de Comportamento (Behavior Trees) na Tomada de Decisão Reativa do Visão-AGV</h3>
+        <div class="gh-links-bar">
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_25_arvores_de_comportamento.md" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">📄 Ver Memorial Aula 25 (.md) no GitHub</a>
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_25_behavior_trees.ipynb" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: #10b981; color: #6ee7b7;">🐍 Abrir Notebook Executado (.ipynb)</a>
+        </div>
+        <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
+          <h4 style="color: #10b981; margin: 1rem 0 0.4rem;">1. Semântica Ternária (SUCCESS, FAILURE, RUNNING) e Composição Hierárquica</h4>
+          <p>
+            Diferente de uma Máquina de Estados Finitos (FSM) onde adicionar um novo sensor exige criar transições saindo de todos os estados existentes ($\mathcal{O}(N^2)$), na <strong>Behavior Tree</strong> cada subárvore é 100% modular e reavaliada a cada ciclo de <code>Tick()</code> ($20\text{ ms}$) da esquerda para a direita:
+          </p>
+          <pre class="mermaid" style="background: #040b16; padding: 1rem; border-radius: 8px; border: 1px solid #1e3a5f;">
+flowchart TD
+  Root["[ ? ] Selector Raiz (50 Hz)"] --> S1["[ → ] 1. Emergência SIS/Gás"]
+  Root --> S2["[ → ] 2. Recarga Crítica BMS"]
+  Root --> S3["[ → ] 3. Missão Follow-Me & Coleta"]
+  Root --> A4["[ A ] 4. Standby Seguro"]
+  S1 --> C1("( ? ) ESD-200 ou VIB > 25ppm?")
+  S1 --> A1["[ A ] Frear M-301 + Alarme ALM-301"]
+  S2 --> C2("( ? ) Bateria BT-201 < 20%?")
+  S2 --> A2["[ A ] Navegar p/ Doca ST-01"]
+  S3 --> C3("( ? ) Operador em CAM-101 e LiDAR Livre?")
+  S3 --> A3["[ A ] Seguir Operador / Acionar Braço A-301"]
+          </pre>
+        </div>
+      </article>
+
+      <!-- =================================================
+           ABA AULA 26
+           ================================================= -->
+      <article id="pane-aula26" class="card lesson-tab-pane" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+          <span class="module-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);">Aula 26 • Percepção Espacial Multidimensional</span>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">Árvores KD ($k$-d Trees — Nearest Neighbor $\mathcal{O}(\log N)$)</span>
+        </div>
+        <h3 class="card-title">Aula 26: Árvores KD ($k$-d Trees) na Indexação de Nuvens de Pontos LiDAR e Detecção de Proximidade</h3>
+        <div class="gh-links-bar">
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_26_arvores_kd.md" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">📄 Ver Memorial Aula 26 (.md) no GitHub</a>
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_26_arvores_kd.ipynb" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: #38bdf8; color: #bae6fd;">🐍 Abrir Notebook Executado (.ipynb)</a>
+        </div>
+        <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
+          <h4 style="color: #38bdf8; margin: 1rem 0 0.4rem;">1. Hiperplanos Ortogonais Alternados e Poda Geométrica</h4>
+          <p>
+            Seja $P = \{p_1, \dots, p_N\} \subset \mathbb{R}^k$ ($k=2$ ou $3$) a nuvem de pontos retornada pelo LiDAR do AGV. Na profundidade $h$, o espaço é particionado pelo eixo $d = h \bmod k$ escolhendo o ponto mediano. Durante a busca do obstáculo mais próximo de $q = (x_{\text{AGV}}, y_{\text{AGV}})$, o ramo oposto ao hiperplano de corte só é inspecionado se a hiperesfera de raio $r_{\text{best}}$ interceptar o hiperplano:
+          </p>
+          $$\text{Condição de Visita ao Ramo Oposto: } |q_d - p_d| &lt; \|q - p_{\text{best}}\|_2 \quad \Longleftrightarrow \quad (q_d - p_d)^2 &lt; d_{\text{best}}^2$$
+          <p>
+            Quando $|q_d - p_d| \ge r_{\text{best}}$, toda a subárvore oposta é descartada sem calcular uma única raiz quadrada, reduzindo a complexidade média de $\mathcal{O}(N)$ para $\mathcal{O}(\log_2 N)$.
+          </p>
+        </div>
+      </article>
+
+      <!-- =================================================
+           ABA AULA 27
+           ================================================= -->
+      <article id="pane-aula27" class="card lesson-tab-pane" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+          <span class="module-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);">Aula 27 • Inteligência Artificial Explicável (XAI)</span>
+          <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">Árvores de Decisão ID3 (Entropia) & CART (Impureza de Gini)</span>
+        </div>
+        <h3 class="card-title">Aula 27: Árvores de Decisão (ID3 e CART) para Diagnóstico e Manutenção Preditiva do Motor M-301 e Bateria BT-201</h3>
+        <div class="gh-links-bar">
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_27_arvores_de_decisao.md" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">📄 Ver Memorial Aula 27 (.md) no GitHub</a>
+          <a href="https://github.com/LuizFellipiFreire25/Projeto-ECAA08/blob/main/etapa-03-arvores/aula_27_arvores_de_decisao.ipynb" target="_blank" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: #f59e0b; color: #fde68a;">🐍 Abrir Notebook Executado (.ipynb)</a>
+        </div>
+        <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
+          <h4 style="color: #fbbf24; margin: 1rem 0 0.4rem;">1. Ganho de Informação (ID3) vs. Redução de Impureza de Gini (CART)</h4>
+          <p>
+            Diferente da BDT da Aula 21 (cujas regras são fixadas manualmente por norma IEC 61511), os algoritmos <strong>ID3 (Quinlan, 1986)</strong> e <strong>CART (Breiman et al., 1984)</strong> <em>induzem automaticamente</em> a árvore ótima a partir do banco de dados histórico de vibração, temperatura e corrente elétrica do AGV:
+          </p>
+          $$H(D) = -\sum_{k=1}^C p_k \log_2(p_k), \qquad IG(D, A) = H(D) - \sum_{v} \frac{|D_v|}{|D|} H(D_v), \qquad \text{Gini}(D) = 1 - \sum_{k=1}^C p_k^2$$
+          <div class="table-responsive" style="margin-top: 0.85rem;">
+            <table>
+              <thead>
+                <tr><th>Critério</th><th>Algoritmo ID3 (Quinlan)</th><th>Algoritmo CART (Breiman)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Métrica de Impureza</strong></td><td>Entropia de Shannon $H(D)$ e Ganho de Informação $IG(D,A)$</td><td>Índice de Impureza de Gini $\text{Gini}(D) = 1 - \sum p_k^2$</td></tr>
+                <tr><td><strong>Tipo de Ramificação</strong></td><td>Multi-ramo para atributos categóricos (`Baixa`, `Moderada`, `Severa`)</td><td>Estritamente <strong>Binária</strong> com limiares contínuos (`Vibração &le; 4.5 mm/s`)</td></tr>
+                <tr><td><strong>Vantagem Computacional</strong></td><td>Interpretação direta em bits de redução de incerteza diagnóstica</td><td>Não calcula logaritmos ($\log_2$), sendo mais rápido para treino embarcado</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>© 2026.2 ECAA08 Automática • Projeto SCADA-Core / Visão-AGV • Grupo 1 • UNIFEI. Publicado no GitHub Pages.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/main.js"></script>
+  <script src="js/etapa-03-simulator.js"></script>
+</body>
+</html>

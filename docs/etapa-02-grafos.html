@@ -41,10 +41,11 @@
         <li><a href="index.html">🏠 Início</a></li>
         <li><a href="etapa-01-logica.html">⚡ Etapa 01: Lógica</a></li>
         <li><a href="etapa-02-grafos.html" class="active">🕸️ Etapa 02: Grafos AGV</a></li>
+        <li><a href="etapa-03-arvores.html">🌲 Etapa 03: Árvores</a></li>
         <li><a href="#apresentacao">📽️ Apresentação (10 Slides)</a></li>
         <li><a href="#simulador">🎛️ Emulador AGV</a></li>
         <li><a href="#aulas-detalhadas">📖 Aulas 11 a 18</a></li>
-        <li><a href="planta-quimica.html">🏭 Layout Galpão</a></li>
+        <li><a href="planta-industrial.html">🏭 Layout Galpão</a></li>
         <li><a href="diretrizes-github.html">🐙 GitHub & 5W2H</a></li>
       </ul>
       <div class="nav-controls">
@@ -170,7 +171,7 @@
             <p class="slide-subtitle">Waypoints RFID/LiDAR, corredores dirigidos, graus de nós e Lema do Aperto de Mãos</p>
             <div class="slide-body">
               <p>A rede de circulação de veículos autônomos no galpão é formalizada como um dígrafo $G = (V, E, W)$:</p>
-              $$V = \{\text{ST-01 (Base)}, \text{DOC-101 (Doca)}, \text{ALM-201 (Almox)}, \text{AMO-301 (Amostras)}, \text{R-101 (Reator)}, \text{DEP-401 (Depósito)}\}$$
+              $$V = \{\text{ST-01 (Base)}, \text{DOC-101 (Doca)}, \text{ALM-201 (Almox)}, \text{AMO-301 (Amostras)}, \text{CEL-101 (Célula Montagem)}, \text{DEP-401 (Depósito)}\}$$
               <div class="grid-2" style="margin-top: 1rem;">
                 <div>
                   <p><strong>Lema do Aperto de Mãos Dirigido:</strong></p>
@@ -184,7 +185,7 @@
                     <tr><th>Estação / Waypoint</th><th>$\deg^-$ (Chegada)</th><th>$\deg^+$ (Saída)</th><th>Função Logística</th></tr>
                     <tr><td><code>ST-01</code></td><td>1 (DEP-401)</td><td>2 (DOC, ALM)</td><td>Estação Base / Recarga AGV</td></tr>
                     <tr><td><code>ALM-201</code></td><td>2 (ST-01, DOC)</td><td>1 (AMO-301)</td><td>Almoxarifado de Insumos</td></tr>
-                    <tr><td><code>DEP-401</code></td><td>2 (AMO, R-101)</td><td>1 (ST-01)</td><td>Depósito de Produtos Acabados</td></tr>
+                    <tr><td><code>DEP-401</code></td><td>2 (AMO, CEL-101)</td><td>1 (ST-01)</td><td>Depósito de Produtos Acabados</td></tr>
                   </table>
                 </div>
               </div>
@@ -196,24 +197,57 @@
             <span class="slide-number-badge" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4; border-color: rgba(6, 182, 212, 0.3);">
               Slide 03 / 10 • Aula 12
             </span>
-            <h3 class="slide-title">Aula 12: Matrizes de Incidência, Adjacência & Balanço de Tráfego de AGVs</h3>
-            <p class="slide-subtitle">Soma nula por coluna, conservação de fluxo de veículos e equação de tráfego $B \cdot \vec{Q} = \vec{S}$</p>
+            <h3 class="slide-title">Aula 12: Matrizes de Incidência ($B$), Adjacência ($A$), Custos ($W$) & Balanço de Tráfego</h3>
+            <p class="slide-subtitle">Distinção formal lado a lado ($A$ vs $W$ vs $B$), soma nula por coluna e equação de conservação $B \cdot \vec{Q} = \vec{S}$</p>
             <div class="slide-body">
-              <p>A <strong>Matriz de Incidência Vértice-Aresta</strong> $B \in \{-1, 0, +1\}^{n \times m}$ codifica os corredores autorizados para o AGV:</p>
-              $$B[i, j] = \begin{cases} -1, & \text{se corredor } e_j \text{ parte da estação } v_i \\ +1, & \text{se corredor } e_j \text{ chega à estação } v_i \\ 0, & \text{caso contrário} \end{cases} \quad \implies \quad \sum_{i=1}^n B[i, j] = 0 \quad (\forall j)$$
-              <div class="grid-2" style="margin-top: 1rem;">
-                <div class="card" style="padding: 1rem;">
-                  <strong style="color: #38bdf8;">Balanço de Tráfego de Frotas:</strong>
-                  $$B \cdot \vec{Q} = \vec{S}$$
-                  <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;">
-                    Onde $\vec{Q}$ representa o fluxo de AGVs/hora por corredor e $\vec{S}$ indica a taxa de despacho ($\vec{S}_i > 0$ em estações de origem e $\vec{S}_i < 0$ em pontos de entrega).
+              <div class="table-responsive" style="margin-bottom: 0.9rem;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Matriz Topológica</th>
+                      <th>Dimensão Formal</th>
+                      <th>Relação Codificada</th>
+                      <th>Domínio dos Elementos</th>
+                      <th>Papel no Sistema Visão-AGV</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Matriz de Adjacência $A$</strong></td>
+                      <td>$|V| \times |V|$ ($6 \times 6$)</td>
+                      <td><strong>Vértice $\times$ Vértice</strong> $(v_i \to v_j)$</td>
+                      <td>$A[i,j] \in \{0, 1\}$ (binária)</td>
+                      <td>Conectividade direta entre estações (buscas BFS/DFS e caminhamento em saltos)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Matriz de Custos $W$</strong></td>
+                      <td>$|V| \times |V|$ ($6 \times 6$)</td>
+                      <td><strong>Vértice $\times$ Vértice Ponderada</strong></td>
+                      <td>$W[i,j] \in \mathbb{R}_+ \cup \{0, \infty\}$ (m)</td>
+                      <td>Distância métrica e bloqueio dinâmico ($W \leftarrow \infty$) para o Algoritmo de Dijkstra</td>
+                    </tr>
+                    <tr style="background: rgba(6, 182, 212, 0.08);">
+                      <td><strong>Matriz de Incidência $B$</strong></td>
+                      <td>$|V| \times |E|$ ($6 \times 8$)</td>
+                      <td><strong>Vértice $\times$ Aresta</strong> $(v_i, e_j)$</td>
+                      <td>$B[i,j] \in \{-1, 0, +1\}$</td>
+                      <td>Partida ($-1$), chegada ($+1$) e conservação de frota via Lei de Kirchhoff ($B \cdot \vec{Q} = \vec{S}$)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              $$B[i, j] = \begin{cases} -1, & \text{se corredor } e_j \text{ parte da estação } v_i \\ +1, & \text{se corredor } e_j \text{ chega à estação } v_i \\ 0, & \text{caso contrário} \end{cases} \quad \implies \quad \sum_{i=1}^{|V|} B[i, j] = 0 \quad (\forall j \in \{1,\dots,|E|\})$$
+              <div class="grid-2" style="margin-top: 0.75rem;">
+                <div class="card" style="padding: 0.85rem;">
+                  <strong style="color: #38bdf8;">Balanço de Tráfego de Frotas ($B \cdot \vec{Q} = \vec{S}$):</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Onde $\vec{Q} \in \mathbb{R}^{|E|}$ é o fluxo de AGVs/h por corredor e $\vec{S} \in \mathbb{R}^{|V|}$ é a taxa líquida nodal ($\sum s_i = 0$).
                   </p>
                 </div>
-                <div class="card" style="padding: 1rem;">
-                  <strong style="color: #10b981;">Matriz de Pesos e Distâncias $W$:</strong>
-                  $$W[i, j] = \text{distância física em metros do corredor } (v_i, v_j)$$
-                  <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;">
-                    Serve como entrada para os algoritmos de menor distância, permitindo prever o consumo elétrico da bateria dos veículos.
+                <div class="card" style="padding: 0.85rem;">
+                  <strong style="color: #10b981;">Laplaciana $L = B B^T$ e Ciclos Fundamentais:</strong>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Posto $\text{rank}(B) = |V|-1 = 5$ e número ciclomático $\nu = |E|-|V|+1 = 3$ malhas independentes de desvio.
                   </p>
                 </div>
               </div>
@@ -348,9 +382,9 @@
                   </p>
                 </div>
                 <div class="card" style="background: rgba(245, 158, 11, 0.05); border-color: #f59e0b; padding: 1rem;">
-                  <h4 style="color: #f59e0b; margin-bottom: 0.5rem;">Remoção de Cruzamentos via 2-Opt</h4>
+                  <h4 style="color: #f59e0b; margin-bottom: 0.5rem;">Remoção de Cruzamentos via 2-Opt & Certificação de Ótimo Global</h4>
                   <p style="font-size: 0.85rem; color: var(--text-muted);">
-                    O 2-Opt inverte segmentos da rota do AGV para desfazer cruzamentos no espaço do galpão, reduzindo o caminho percorrido e poupando até 20% da carga da bateria por ciclo.
+                    O 2-Opt inverte o segmento <code>[DEP-401, CEL-101]</code> para desfazer o cruzamento geométrico no galpão, gerando uma <strong>redução absoluta de <code>20,00 metros</code> ($155{,}62\text{ m} \to 135{,}62\text{ m}$)</strong>, correspondente a <strong><code>12,85%</code> de economia percentual relativa</strong> de bateria — solução <strong>certificada como Ótimo Global por Força Bruta ($n!$) e Programação Dinâmica de Held-Karp</strong>.
                   </p>
                 </div>
               </div>
@@ -463,7 +497,7 @@
               🟢 Cenário 1: Trajeto Nominal (ST-01 ➔ DEP-401)
             </button>
             <button id="preset-g2-leak" class="preset-btn" style="border-color: #ef4444; color: #fca5a5;">
-              🔴 Cenário 2: Obstáculo no Corredor Direto (Desvio R-101)
+              🔴 Cenário 2: Obstáculo no Corredor Direto (Desvio CEL-101)
             </button>
             <button id="preset-g2-pump-fail" class="preset-btn" style="border-color: #f59e0b; color: #fde68a;">
               ⚡ Cenário 3: Bloqueio no Almoxarifado (Rota Secundária)
@@ -604,14 +638,14 @@
         </div>
         <h3 class="card-title">Aula 11: Modelagem da Malha de Navegação do AGV Logístico</h3>
         <p class="card-description">
-          Discretização espacial do galpão da planta de fertilizantes NPK como um dígrafo ponderado $G = (V, E, W)$, mapeamento das 6 estações RFID/LiDAR e 8 corredores dirigidos (<code>TAG-01</code> a <code>TAG-08</code>), auditoria via Lema do Aperto de Mãos e acoplamento aos 3 eixos mecatrônicos do Visão-AGV.
+          Discretização espacial do galpão da planta logística e manufatura AGV como um dígrafo ponderado $G = (V, E, W)$, mapeamento das 6 estações RFID/LiDAR e 8 corredores dirigidos (<code>TAG-01</code> a <code>TAG-08</code>), auditoria via Lema do Aperto de Mãos e acoplamento aos 3 eixos mecatrônicos do Visão-AGV.
         </p>
         <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
           <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">1. Formalização do Dígrafo Ponderado $G = (V, E, W)$</h4>
           <p>
             A malha de circulação do veículo autônomo no Setor 300 é definida pela tripla $G = (V, E, W)$, com $|V| = 6$ estações (waypoints demarcados por tags RFID passivas no piso) e $|E| = 8$ corredores dirigidos ponderados pela função de custo métrico $W: E \to \mathbb{R}_+^*$ (distância física em metros):
           </p>
-          $$V = \{\text{ST-01}, \text{DOC-101}, \text{ALM-201}, \text{AMO-301}, \text{R-101}, \text{DEP-401}\}, \qquad \sum_{e \in E} W(e) = 144{,}0\text{ m}$$
+          $$V = \{\text{ST-01}, \text{DOC-101}, \text{ALM-201}, \text{AMO-301}, \text{CEL-101}, \text{DEP-401}\}, \qquad \sum_{e \in E} W(e) = 144{,}0\text{ m}$$
 
           <div class="grid-2" style="margin-top: 1rem; gap: 1.25rem;">
             <div class="table-responsive" style="margin: 0;">
@@ -622,10 +656,10 @@
                 <tbody>
                   <tr><td><code>ST-01</code></td><td>1</td><td>2</td><td>3 (Ímpar)</td><td>Estação Base, Recarga BMS (<code>BT-201</code>) e Partida</td></tr>
                   <tr><td><code>DOC-101</code></td><td>1</td><td>1</td><td>2 (Par)</td><td>Doca A — Recebimento de Insumos Brutos</td></tr>
-                  <tr><td><code>ALM-201</code></td><td>2</td><td>1</td><td>3 (Ímpar)</td><td>Almoxarifado Químico (Vértice de Articulação)</td></tr>
+                  <tr><td><code>ALM-201</code></td><td>2</td><td>1</td><td>3 (Ímpar)</td><td>Almoxarifado Industrial (Vértice de Articulação)</td></tr>
                   <tr><td><code>AMO-301</code></td><td>1</td><td>2</td><td>3 (Ímpar)</td><td>Laboratório / Coleta do Braço <code>A-301</code> (Articulação)</td></tr>
-                  <tr><td><code>R-101</code></td><td>1</td><td>1</td><td>2 (Par)</td><td>Reator de Neutralização NPK (Zona <code>AT-201</code> $\text{NH}_3$)</td></tr>
-                  <tr><td><code>DEP-401</code></td><td>2</td><td>1</td><td>3 (Ímpar)</td><td>Depósito B — Expedição de NPK Granulado</td></tr>
+                  <tr><td><code>CEL-101</code></td><td>1</td><td>1</td><td>2 (Par)</td><td>Célula de Montagem de Neutralização AGV (Zona <code>AT-201</code> $V_{\text{rms}}$)</td></tr>
+                  <tr><td><code>DEP-401</code></td><td>2</td><td>1</td><td>3 (Ímpar)</td><td>Depósito B — Expedição de AGV Paletizado</td></tr>
                   <tr style="border-top: 2px solid #1e3a5f; font-weight: bold;">
                     <td>Soma Total</td><td>$\sum \deg^- = 8$</td><td>$\sum \deg^+ = 8$</td><td>$\sum \deg = 16$</td><td>Consistência: $\sum \deg^- = \sum \deg^+ = |E| = 8$</td>
                   </tr>
@@ -643,9 +677,9 @@
                   <tr><td><code>TAG-02</code></td><td>$\text{ST-01} \to \text{ALM-201}$</td><td>$12\text{ m}$</td><td>Ramo Principal de Partida</td></tr>
                   <tr><td><code>TAG-03</code></td><td>$\text{DOC-101} \to \text{ALM-201}$</td><td>$15\text{ m}$</td><td>Alimentação Doca $\to$ Almoxarifado</td></tr>
                   <tr><td><code>TAG-04</code></td><td>$\text{ALM-201} \to \text{AMO-301}$</td><td>$20\text{ m}$</td><td><strong>Ponte Crítica</strong> (Gargalo Estrutural)</td></tr>
-                  <tr><td><code>TAG-05</code></td><td>$\text{AMO-301} \to \text{R-101}$</td><td>$18\text{ m}$</td><td>Desvio / Acesso ao Reator NPK</td></tr>
+                  <tr><td><code>TAG-05</code></td><td>$\text{AMO-301} \to \text{CEL-101}$</td><td>$18\text{ m}$</td><td>Desvio / Acesso ao Célula de Montagem AGV</td></tr>
                   <tr><td><code>TAG-06</code></td><td>$\text{AMO-301} \to \text{DEP-401}$</td><td>$14\text{ m}$</td><td>Corredor Direto de Expedição</td></tr>
-                  <tr><td><code>TAG-07</code></td><td>$\text{R-101} \to \text{DEP-401}$</td><td>$25\text{ m}$</td><td>Saída do Reator $\to$ Depósito B</td></tr>
+                  <tr><td><code>TAG-07</code></td><td>$\text{CEL-101} \to \text{DEP-401}$</td><td>$25\text{ m}$</td><td>Saída do Célula de Montagem $\to$ Depósito B</td></tr>
                   <tr><td><code>TAG-08</code></td><td>$\text{DEP-401} \to \text{ST-01}$</td><td>$30\text{ m}$</td><td>Anel de Retorno à Base de Recarga</td></tr>
                 </tbody>
               </table>
@@ -659,7 +693,7 @@
           <ul style="padding-left: 1.25rem; margin-top: 0.4rem; color: var(--text-muted);">
             <li><strong>Eixo Z (Tração Longitudinal — Motor <code>M-301</code>):</strong> Atua ao longo das <em>arestas</em> $e \in E$ percorrendo as distâncias $W(u,v)$, condicionado pela lógica segura da Etapa 01: alvo humano engajado em <code>CAM-101</code> ($p_1 \land l_1$), corredor livre em <code>CAM-102</code> ($\neg d_1$), atmosfera segura em <code>AT-201</code> ($\neg g_1$) e carga de bateria em <code>BT-201</code> ($\neg b_1$).</li>
             <li><strong>Eixo X (Direção Angular — <code>Servo-X</code>):</strong> Atua nos <em>vértices de bifurcação</em> ($\deg^+(v) \ge 2$, especificamente <code>ST-01</code> e <code>AMO-301</code>), aplicando o ângulo de esterçamento $\theta_X$ para alinhar o chassi ao corredor de saída selecionado pelo algoritmo de roteamento.</li>
-            <li><strong>Eixo Y (Manipulação Vertical — Braço Robótico <code>A-301</code>):</strong> Atua exclusivamente quando o AGV encontra-se estacionado nos <em>vértices de processo/amostragem</em> (<code>AMO-301</code>, <code>R-101</code>, <code>ALM-201</code>), sob intertravamento rígido $a_1 \rightarrow \neg m_1$ (proibição de movimento do braço com motor de tração ativo).</li>
+            <li><strong>Eixo Y (Manipulação Vertical — Braço Robótico <code>A-301</code>):</strong> Atua exclusivamente quando o AGV encontra-se estacionado nos <em>vértices de processo/amostragem</em> (<code>AMO-301</code>, <code>CEL-101</code>, <code>ALM-201</code>), sob intertravamento rígido $a_1 \rightarrow \neg m_1$ (proibição de movimento do braço com motor de tração ativo).</li>
           </ul>
         </div>
       </article>
@@ -677,7 +711,7 @@
         <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
           <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">1. Matriz de Incidência Vértice-Aresta $B$ e Soma Nula por Coluna</h4>
           <p>
-            Ordenando as estações como $(v_1, \dots, v_6) = (\text{ST-01}, \text{DOC-101}, \text{ALM-201}, \text{AMO-301}, \text{R-101}, \text{DEP-401})$ e os corredores como $(e_1, \dots, e_8) = (\text{TAG-01}, \dots, \text{TAG-08})$, a matriz de incidência $B_{6 \times 8}$ com convenção $B[i,j] = -1$ (partida) e $B[i,j] = +1$ (chegada) é dada por:
+            Ordenando as estações como $(v_1, \dots, v_6) = (\text{ST-01}, \text{DOC-101}, \text{ALM-201}, \text{AMO-301}, \text{CEL-101}, \text{DEP-401})$ e os corredores como $(e_1, \dots, e_8) = (\text{TAG-01}, \dots, \text{TAG-08})$, a matriz de incidência $B_{6 \times 8}$ com convenção $B[i,j] = -1$ (partida) e $B[i,j] = +1$ (chegada) é dada por:
           </p>
           $$B = \begin{bmatrix}
           -1 & -1 & 0 & 0 & 0 & 0 & 0 & +1 \\
@@ -703,7 +737,7 @@
           </p>
           $$\text{rank}(B) = \text{rank}(L) = n - c = 6 - 1 = 5, \qquad \nu(G) = \dim(\ker(B)) = m - n + c = 8 - 6 + 1 = 3 \text{ ciclos fundamentais independentes}$$
           <p>
-            Os $\nu = 3$ ciclos independentes da base do espaço nulo $\ker(B)$ correspondem exatamente às malhas alternativas do galpão: (i) contorno pela Doca A (<code>ST-01</code>–<code>DOC-101</code>–<code>ALM-201</code>), (ii) contorno pelo Reator (<code>AMO-301</code>–<code>R-101</code>–<code>DEP-401</code>) e (iii) o grande anel fechado de retorno via <code>TAG-08</code> (<code>DEP-401 ➔ ST-01</code>).
+            Os $\nu = 3$ ciclos independentes da base do espaço nulo $\ker(B)$ correspondem exatamente às malhas alternativas do galpão: (i) contorno pela Doca A (<code>ST-01</code>–<code>DOC-101</code>–<code>ALM-201</code>), (ii) contorno pelo Célula de Montagem (<code>AMO-301</code>–<code>CEL-101</code>–<code>DEP-401</code>) e (iii) o grande anel fechado de retorno via <code>TAG-08</code> (<code>DEP-401 ➔ ST-01</code>).
           </p>
         </div>
       </article>
@@ -759,15 +793,15 @@
                   <td>$10 + 15 + 20 + 14 = \mathbf{59{,}0\text{ m}}$</td>
                 </tr>
                 <tr>
-                  <td><strong>Rota 3 (Via Reator NPK)</strong></td>
-                  <td><code>ST-01 ➔ ALM-201 ➔ AMO-301 ➔ R-101 ➔ DEP-401</code></td>
+                  <td><strong>Rota 3 (Via Célula de Montagem AGV)</strong></td>
+                  <td><code>ST-01 ➔ ALM-201 ➔ AMO-301 ➔ CEL-101 ➔ DEP-401</code></td>
                   <td><code>TAG-02</code>, <code>TAG-04</code>, <code>TAG-05</code>, <code>TAG-07</code></td>
                   <td>4 arestas</td>
                   <td>$12 + 20 + 18 + 25 = \mathbf{75{,}0\text{ m}}$</td>
                 </tr>
                 <tr>
                   <td><strong>Rota 4 (Contorno Duplo)</strong></td>
-                  <td><code>ST-01 ➔ DOC-101 ➔ ALM-201 ➔ AMO-301 ➔ R-101 ➔ DEP-401</code></td>
+                  <td><code>ST-01 ➔ DOC-101 ➔ ALM-201 ➔ AMO-301 ➔ CEL-101 ➔ DEP-401</code></td>
                   <td><code>TAG-01</code>, <code>TAG-03</code>, <code>TAG-04</code>, <code>TAG-05</code>, <code>TAG-07</code></td>
                   <td>5 arestas</td>
                   <td>$10 + 15 + 20 + 18 + 25 = \mathbf{88{,}0\text{ m}}$</td>
@@ -781,8 +815,8 @@
             A inspeção da interseção dos conjuntos de vértices das 4 rotas ($\bigcap_{k=1}^4 V(\mathcal{P}_k) = \{\text{ST-01}, \text{ALM-201}, \text{AMO-301}, \text{DEP-401}\}$) comprova dois regimes distintos de resiliência:
           </p>
           <ul style="padding-left: 1.25rem; margin-top: 0.4rem; color: var(--text-muted);">
-            <li><strong>Interdição de Nó Redundante (<code>DOC-101</code> ou <code>R-101</code>):</strong> Caso o Reator <code>R-101</code> seja isolado por vazamento de amônia (<code>AT-201</code>), as Rotas 3 e 4 são desativadas, mas as <strong>Rotas 1 e 2 permanecem 100% operacionais</strong>. Analogamente, se a Doca <code>DOC-101</code> for interditada, restam as Rotas 1 e 3.</li>
-            <li><strong>Interdição de Vértice de Articulação (<em>Cut-Vertex</em> <code>AMO-301</code> ou <code>ALM-201</code>):</strong> A remoção de <code>AMO-301</code> (ou <code>ALM-201</code>) reduz o número de rotas disponíveis de 4 para <strong>zero</strong>, particionando o grafo entre a zona de suprimento ($\{\text{ST-01}, \text{DOC-101}, \text{ALM-201}\}$) e a zona de processo/expedição ($\{\text{R-101}, \text{DEP-401}\}$). Por isso, <code>AMO-301</code> e <code>ALM-201</code> recebem prioridade máxima de desobstrução no supervisório SCADA.</li>
+            <li><strong>Interdição de Nó Redundante (<code>DOC-101</code> ou <code>CEL-101</code>):</strong> Caso o Célula de Montagem <code>CEL-101</code> seja isolado por bloqueio de corredor / vibração (<code>AT-201</code>), as Rotas 3 e 4 são desativadas, mas as <strong>Rotas 1 e 2 permanecem 100% operacionais</strong>. Analogamente, se a Doca <code>DOC-101</code> for interditada, restam as Rotas 1 e 3.</li>
+            <li><strong>Interdição de Vértice de Articulação (<em>Cut-Vertex</em> <code>AMO-301</code> ou <code>ALM-201</code>):</strong> A remoção de <code>AMO-301</code> (ou <code>ALM-201</code>) reduz o número de rotas disponíveis de 4 para <strong>zero</strong>, particionando o grafo entre a zona de suprimento ($\{\text{ST-01}, \text{DOC-101}, \text{ALM-201}\}$) e a zona de processo/expedição ($\{\text{CEL-101}, \text{DEP-401}\}$). Por isso, <code>AMO-301</code> e <code>ALM-201</code> recebem prioridade máxima de desobstrução no supervisório SCADA.</li>
           </ul>
         </div>
       </article>
@@ -836,7 +870,7 @@
         <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
           <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">1. Integração Ciberfísica com <code>CAM-102</code> ($d_1$) e <code>AT-201</code> ($g_1$)</h4>
           <p>
-            Na Etapa 01, um obstáculo frontal detectado pela câmera <code>CAM-102</code> (área do <em>Bounding Box</em> acima do limiar, $d_1 = 1$) ou um vazamento de amônia detectado por <code>AT-201</code> ($\text{NH}_3 > 25\text{ ppm}$, $g_1 = 1$) forçava a parada imediata do motor <code>M-301</code>. Na Etapa 02, o supervisório intercepta esses eventos lógicos e atualiza instantaneamente o peso do corredor afetado $e = (u,v)$:
+            Na Etapa 01, um obstáculo frontal detectado pela câmera <code>CAM-102</code> (área do <em>Bounding Box</em> acima do limiar, $d_1 = 1$) ou um bloqueio de corredor / vibração detectado por <code>AT-201</code> ($V_{\text{rms}} > 25\text{ ppm}$, $g_1 = 1$) forçava a parada imediata do motor <code>M-301</code>. Na Etapa 02, o supervisório intercepta esses eventos lógicos e atualiza instantaneamente o peso do corredor afetado $e = (u,v)$:
           </p>
           $$d_1(e) \lor g_1(e) = 1 \quad \Longrightarrow \quad W'(u,v) \leftarrow +\infty \quad \Longrightarrow \quad \mathcal{P}^*_{\text{contingência}} = \text{Dijkstra}(G(V, E, W'), s, t)$$
 
@@ -857,9 +891,9 @@
                 <tr>
                   <td><strong>Obstáculo no Corredor Direto</strong><br><small>(Pedestre/palete em <code>CAM-102</code>)</small></td>
                   <td><code>TAG-06</code> ($\text{AMO-301} \to \text{DEP-401}$)</td>
-                  <td><code>ST-01 ➔ ALM-201 ➔ AMO-301 ➔ R-101 ➔ DEP-401</code></td>
+                  <td><code>ST-01 ➔ ALM-201 ➔ AMO-301 ➔ CEL-101 ➔ DEP-401</code></td>
                   <td>$\mathbf{75{,}0\text{ m}}$<br><small>($+29{,}0\text{ m}$)</small></td>
-                  <td><code>M-301 = ON</code>, <code>Servo-X = +28°</code> (desvio p/ <code>R-101</code> em $t_{\text{dec}} < 0{,}2\text{ ms}$)</td>
+                  <td><code>M-301 = ON</code>, <code>Servo-X = +28°</code> (desvio p/ <code>CEL-101</code> em $t_{\text{dec}} < 0{,}2\text{ ms}$)</td>
                 </tr>
                 <tr>
                   <td><strong>Interdição no Acesso ao Almoxarifado</strong><br><small>(Empilhadeira no corredor <code>TAG-02</code>)</small></td>
@@ -869,7 +903,7 @@
                   <td><code>M-301 = ON</code>, <code>Servo-X = -24°</code> (comuta na partida via Doca A <code>DOC-101</code>)</td>
                 </tr>
                 <tr style="background: rgba(239, 68, 68, 0.08);">
-                  <td><strong>Bloqueio da Ponte Crítica</strong><br><small>(Vazamento $\text{NH}_3$ <code>AT-201</code> / Queda de carga)</small></td>
+                  <td><strong>Bloqueio da Ponte Crítica</strong><br><small>(Vazamento $V_{\text{rms}}$ <code>AT-201</code> / Queda de carga)</small></td>
                   <td><strong><code>TAG-04</code> ($\text{ALM-201} \to \text{AMO-301}$)</strong></td>
                   <td><strong>Inalcançável ($\mathcal{P}^* = \varnothing$)</strong></td>
                   <td>$\mathbf{+\infty}$</td>
@@ -906,7 +940,7 @@
             Em missões de varredura de infraestrutura (inspeção óptica de faixas pintadas e leitura de 100% dos transponders RFID <code>TAG-01</code> a <code>TAG-08</code>), o AGV deve percorrer <strong>todas as arestas da malha ao menos uma vez</strong> retornando à base <code>ST-01</code> com distância mínima. Pelo <strong>Teorema de Euler</strong>, um grafo conexo não-dirigido admite um <em>Circuito Euleriano</em> (percurso fechado sem repetir arestas) se, e somente se, todos os seus vértices possuem grau par ($\forall v \in V, \deg(v) \equiv 0 \pmod 2$).
           </p>
           <p>
-            Entretanto, a auditoria de graus totais da malha do galpão revela <strong>4 vértices de grau ímpar</strong> ($V_{\text{ímpar}} = \{\text{ST-01}, \text{ALM-201}, \text{AMO-301}, \text{DEP-401}\}$, todos com $\deg(v) = 3$), enquanto apenas <code>DOC-101</code> e <code>R-101</code> possuem grau par ($\deg = 2$). Logo, o grafo original não é diretamente euleriano.
+            Entretanto, a auditoria de graus totais da malha do galpão revela <strong>4 vértices de grau ímpar</strong> ($V_{\text{ímpar}} = \{\text{ST-01}, \text{ALM-201}, \text{AMO-301}, \text{DEP-401}\}$, todos com $\deg(v) = 3$), enquanto apenas <code>DOC-101</code> e <code>CEL-101</code> possuem grau par ($\deg = 2$). Logo, o grafo original não é diretamente euleriano.
           </p>
 
           <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">2. Eulerização Ótima via Problema do Carteiro Chinês (CPP)</h4>
@@ -926,7 +960,7 @@
           <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">3. Algoritmo de Hierholzer (1873) em Tempo Linear $\mathcal{O}(|E|)$</h4>
           <p>
             Sobre o multigrafo eulerizado de $|E^*| = 10$ arestas, o <strong>Algoritmo de Hierholzer</strong> utiliza uma pilha explícita <code>stack = ['ST-01']</code> para caminhar por arestas não visitadas, desempilhando os vértices sem saída remanescente para fundir subciclos em tempo estritamente linear $\mathcal{O}(|E|)$, gerando a sequência exata de 11 paradas:
-            <code>ST-01 ➔ DOC-101 ➔ ALM-201 ➔ ST-01 ➔ ALM-201 ➔ AMO-301 ➔ R-101 ➔ DEP-401 ➔ AMO-301 ➔ DEP-401 ➔ ST-01</code>.
+            <code>ST-01 ➔ DOC-101 ➔ ALM-201 ➔ ST-01 ➔ ALM-201 ➔ AMO-301 ➔ CEL-101 ➔ DEP-401 ➔ AMO-301 ➔ DEP-401 ➔ ST-01</code>.
           </p>
         </div>
       </article>
@@ -949,10 +983,10 @@
 
           <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">2. Comparação Numérica: Armadilha Gulosa do Nearest Neighbor ($155{,}62\text{ m}$) vs. 2-Opt ($135{,}62\text{ m}$)</h4>
           <p>
-            Partindo de <code>ST-01</code>, a heurística do <strong>Vizinho Mais Próximo (Nearest Neighbor — NN)</strong> escolhe <code>DOC-101</code> ($10{,}0\text{ m}$), <code>ALM-201</code> ($15{,}0\text{ m}$) e <code>AMO-301</code> ($20{,}0\text{ m}$). Ao chegar em <code>AMO-301</code>, restam duas estações não visitadas: <code>DEP-401</code> ($14{,}0\text{ m}$) e <code>R-101</code> ($18{,}0\text{ m}$). Por miopia gulosa ($14{,}0 < 18{,}0$), o NN visita <code>DEP-401</code> primeiro, obrigando o AGV a subir depois para <code>R-101</code> ($25{,}0\text{ m}$) e retornar de <code>R-101</code> direto à base <code>ST-01</code> por uma diagonal longa de $71{,}62\text{ m}$ que cruza geometricamente a rota no galpão!
+            Partindo de <code>ST-01</code>, a heurística do <strong>Vizinho Mais Próximo (Nearest Neighbor — NN)</strong> escolhe <code>DOC-101</code> ($10{,}0\text{ m}$), <code>ALM-201</code> ($15{,}0\text{ m}$) e <code>AMO-301</code> ($20{,}0\text{ m}$). Ao chegar em <code>AMO-301</code>, restam duas estações não visitadas: <code>DEP-401</code> ($14{,}0\text{ m}$) e <code>CEL-101</code> ($18{,}0\text{ m}$). Por miopia gulosa ($14{,}0 < 18{,}0$), o NN visita <code>DEP-401</code> primeiro, obrigando o AGV a subir depois para <code>CEL-101</code> ($25{,}0\text{ m}$) e retornar de <code>CEL-101</code> direto à base <code>ST-01</code> por uma diagonal longa de $71{,}62\text{ m}$ que cruza geometricamente a rota no galpão!
           </p>
           <p>
-            O algoritmo <strong>2-Opt (Croes, 1958)</strong> testa trocas de pares de arestas não-adjacentes verificando se $d(A,C) + d(B,D) < d(A,B) + d(C,D)$. Ao inverter o segmento <code>['DEP-401', 'R-101']</code> para <code>['R-101', 'DEP-401']</code>, o 2-Opt elimina o cruzamento espacial e reduz a distância em <strong>$20{,}00\text{ m}$ ($12{,}85\%$ de economia de bateria)</strong>:
+            O algoritmo <strong>2-Opt (Croes, 1958)</strong> testa trocas de pares de arestas não-adjacentes verificando se $d(A,C) + d(B,D) < d(A,B) + d(C,D)$. Ao inverter o segmento <code>['DEP-401', 'CEL-101']</code> para <code>['CEL-101', 'DEP-401']</code>, o 2-Opt elimina o cruzamento espacial e reduz a distância em <strong>$20{,}00\text{ m}$ ($12{,}85\%$ de economia de bateria)</strong>:
           </p>
 
           <div class="table-responsive" style="margin: 0.85rem 0 1rem;">
@@ -963,14 +997,14 @@
               <tbody>
                 <tr>
                   <td><strong>Nearest Neighbor (NN)</strong><br><small>Heurística Construtiva $\mathcal{O}(n^2)$</small></td>
-                  <td><code>ST-01 ➔ DOC-101 ➔ ALM-201 ➔ AMO-301 ➔ DEP-401 ➔ R-101 ➔ ST-01</code><br><small style="color: #fca5a5;">(Contém cruzamento geométrico entre AMO-301➔DEP-401 e R-101➔ST-01)</small></td>
+                  <td><code>ST-01 ➔ DOC-101 ➔ ALM-201 ➔ AMO-301 ➔ DEP-401 ➔ CEL-101 ➔ ST-01</code><br><small style="color: #fca5a5;">(Contém cruzamento geométrico entre AMO-301➔DEP-401 e CEL-101➔ST-01)</small></td>
                   <td>$10 + 15 + 20 + 14 + 25 + 71{,}62$</td>
                   <td>$\mathbf{155{,}62\text{ m}}$</td>
                   <td>Referência Base</td>
                 </tr>
                 <tr style="background: rgba(16, 185, 129, 0.08);">
                   <td><strong>Refinamento Local 2-Opt</strong><br><small>Inversão de Segmento</small></td>
-                  <td><code>ST-01 ➔ DOC-101 ➔ ALM-201 ➔ AMO-301 ➔ R-101 ➔ DEP-401 ➔ ST-01</code><br><small style="color: #6ee7b7;">(Ciclo desentrelaçado ótimo no plano do galpão)</small></td>
+                  <td><code>ST-01 ➔ DOC-101 ➔ ALM-201 ➔ AMO-301 ➔ CEL-101 ➔ DEP-401 ➔ ST-01</code><br><small style="color: #6ee7b7;">(Ciclo desentrelaçado ótimo no plano do galpão)</small></td>
                   <td>$10 + 15 + 20 + 18 + 25 + 47{,}62$</td>
                   <td>$\mathbf{135{,}62\text{ m}}$</td>
                   <td><strong>$-20{,}00\text{ m}$ ($12{,}85\%$)</strong></td>
@@ -981,7 +1015,7 @@
 
           <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">3. Intertravamento de Segurança na Coleta ($a_1 \rightarrow \neg m_1$)</h4>
           <p>
-            Em cada parada de coleta do ciclo TSP (<code>ALM-201</code>, <code>AMO-301</code>, <code>R-101</code>), o controlador embarcado executa o protocolo de <em>handshake</em> com a lógica proposicional da Etapa 01: a proposição $a_1$ (acionamento do atuador vertical <code>A-301</code> para recolher o frasco de amostra) só é habilitada quando o encoder confirma $m_1 = 0$ (motor de tração <code>M-301</code> completamente imobilizado) e o sensor <code>AT-201</code> registra $\neg g_1$ ($\text{NH}_3 \le 25\text{ ppm}$), respeitando invariavelmente a cláusula de Horn $a_1 \rightarrow \neg m_1 \equiv \neg a_1 \lor \neg m_1$.
+            Em cada parada de coleta do ciclo TSP (<code>ALM-201</code>, <code>AMO-301</code>, <code>CEL-101</code>), o controlador embarcado executa o protocolo de <em>handshake</em> com a lógica proposicional da Etapa 01: a proposição $a_1$ (acionamento do atuador vertical <code>A-301</code> para recolher o frasco de amostra) só é habilitada quando o encoder confirma $m_1 = 0$ (motor de tração <code>M-301</code> completamente imobilizado) e o sensor <code>AT-201</code> registra $\neg g_1$ ($V_{\text{rms}} \le 25\text{ ppm}$), respeitando invariavelmente a cláusula de Horn $a_1 \rightarrow \neg m_1 \equiv \neg a_1 \lor \neg m_1$.
           </p>
         </div>
       </article>
@@ -994,18 +1028,18 @@
         </div>
         <h3 class="card-title">Aula 18: Grafos de Logística de Insumos, Redes Multicamada e Algoritmo de Kahn</h3>
         <p class="card-description">
-          Arquitetura ciberfísica em Rede Multicamada $\mathcal{M} = (G_M, G_V, G_E)$, modelagem do DAG completo de 19 nós da planta de fertilizantes NPK e auditoria de precedência produtiva e detecção de <em>deadlocks</em> em $\mathcal{O}(|V|+|E|)$ via Algoritmo de Kahn.
+          Arquitetura ciberfísica em Rede Multicamada $\mathcal{M} = (G_M, G_V, G_E)$, modelagem do DAG completo de 19 nós da planta logística e manufatura AGV e auditoria de precedência produtiva e detecção de <em>deadlocks</em> em $\mathcal{O}(|V|+|E|)$ via Algoritmo de Kahn.
         </p>
         <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.75;">
           <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">1. Formalização da Rede Multicamada $\mathcal{M} = (G_M, G_V, G_E)$</h4>
           <p>
-            Para impedir o erro conceitual de aplicar algoritmos de ciclo em fluxos irreversíveis de reação química ou tentar ordenar topologicamente corredores circulares de veículos, a planta é decomposta em três camadas acopladas $\mathcal{M} = (G_M, G_V, G_E)$:
+            Para impedir o erro conceitual de aplicar algoritmos de ciclo em fluxos irreversíveis de montagem robotizada ou tentar ordenar topologicamente corredores circulares de veículos, a planta é decomposta em três camadas acopladas $\mathcal{M} = (G_M, G_V, G_E)$:
           </p>
           <div class="grid-3" style="margin-top: 0.75rem; margin-bottom: 1rem;">
             <div class="card" style="padding: 1rem; border-color: #10b981;">
               <strong style="color: #10b981;">1. Camada de Materiais $G_M = (V_M, E_M)$</strong>
               <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.4rem;">
-                <strong>Grafo Acíclico Dirigido (DAG):</strong> Representa a precedência físico-química irreversível dos insumos até o NPK ensacado. Auditada pelo <em>Algoritmo de Kahn</em>.
+                <strong>Grafo Acíclico Dirigido (DAG):</strong> Representa a precedência dimensional e operacional irreversível dos insumos até o AGV ensacado. Auditada pelo <em>Algoritmo de Kahn</em>.
               </p>
             </div>
             <div class="card" style="padding: 1rem; border-color: #38bdf8;">
@@ -1022,17 +1056,17 @@
             </div>
           </div>
 
-          <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">2. O DAG de 19 Nós da Planta de Fertilizantes Granulados NPK</h4>
+          <h4 style="color: #38bdf8; margin: 1.1rem 0 0.4rem;">2. O DAG de 19 Nós da Planta Logística e de Manufatura Automatizada AGV</h4>
           <p>
             O grafo completo de transformação produtiva $G_M = (V_M, E_M)$ possui $|V_M| = 19$ nós distribuídos em <strong>7 estágios topológicos sequenciais</strong>:
           </p>
           <ol style="padding-left: 1.4rem; margin-top: 0.4rem; color: var(--text-muted);">
             <li><strong>Nível 0 — Recepção Rodoviária (1 nó):</strong> <code>PORT</code> (Portaria & Balança Rodoviária, $\deg^- = 0$).</li>
-            <li><strong>Nível 1 — Armazenamento Primário no Galpão A (6 nós):</strong> Boxes de sólidos <code>BOX_UREIA</code>, <code>BOX_MAP</code>, <code>BOX_KCL</code>, tanques de líquidos <code>TQ_NH3</code>, <code>TQ_H3PO4</code> e triagem de reagentes <code>ALM-201</code>.</li>
+            <li><strong>Nível 1 — Armazenamento Primário no Galpão A (6 nós):</strong> Boxes de sólidos <code>BOX_UREIA</code>, <code>BOX_MAP</code>, <code>BOX_KCL</code>, tanques de líquidos <code>TQ_VIB</code>, <code>TQ_ICHG</code> e triagem de reagentes <code>ALM-201</code>.</li>
             <li><strong>Nível 2 — Dosagem e Alimentação Gravimétrica (4 nós):</strong> <code>MOEGA</code> (Moega Central) e bateria de silos dosadores <code>SILO_N</code>, <code>SILO_P</code>, <code>SILO_K</code>.</li>
-            <li><strong>Nível 3 — Síntese Química (1 nó):</strong> <code>R-101</code> (Reator de Neutralização Tubular de Amônia e Ácido Fosfórico).</li>
+            <li><strong>Nível 3 — Síntese Industrial (1 nó):</strong> <code>CEL-101</code> (Célula de Montagem de Neutralização Tubular de Vibração/Guia e Ácido Fosfórico).</li>
             <li><strong>Nível 4 — Controle Analítico de Qualidade (1 nó):</strong> <code>AMO-301</code> (Estação de Amostragem assistida pelo braço robótico <code>A-301</code> do Visão-AGV).</li>
-            <li><strong>Nível 5 — Acabamento Físico do Grânulo (3 nós):</strong> <code>GRAN-201</code> (Tambor Granulador), <code>SEC-202</code> (Secador Rotativo) e <code>PEN-203</code> (Peneiras Vibratórias).</li>
+            <li><strong>Nível 5 — Acabamento Físico do Grânulo (3 nós):</strong> <code>USIN-201</code> (Centro de Usinagem CNC), <code>SEC-202</code> (Paletizadora Rotativo) e <code>PEN-203</code> (Peneiras Vibratórias).</li>
             <li><strong>Nível 6 e 7 — Ensaque, Depósito B e Expedição (3 nós):</strong> <code>ENSAC-301</code> (Ensacadeiras Automáticas) $\to$ <code>DEP-401</code> (Depósito de Paletes Acabados) $\to$ <code>DOCAS</code> (Docas de Expedição Rodoviária, $\deg^+ = 0$).</li>
           </ol>
 
@@ -1042,7 +1076,7 @@
           </p>
           $$\text{Inicialização: } Q_0 = \{u \in V_M \mid \deg^-(u) = 0\}, \qquad \text{Invariante de Validação: } G_M \text{ é um DAG válido (sem deadlock)} \iff |\text{Ordem}_{\text{Kahn}}| = |V_M| = 19$$
           <p>
-            Se uma ordem de produção mal configurada introduzir uma dependência circular (por exemplo, exigir no <code>R-101</code> um insumo reciclado de <code>GRAN-201</code> antes da partida do próprio <code>R-101</code>), todos os vértices do ciclo permanecem com $\deg^-(v) \ge 1$, a fila $Q$ esvazia prematuramente ($|\text{Ordem}_{\text{Kahn}}| < |V_M|$) e o SCADA-Core bloqueia o despacho do AGV acusando <strong>Erro de Ciclo / Deadlock Logístico</strong>.
+            Se uma ordem de produção mal configurada introduzir uma dependência circular (por exemplo, exigir no <code>CEL-101</code> um insumo reciclado de <code>USIN-201</code> antes da partida do próprio <code>CEL-101</code>), todos os vértices do ciclo permanecem com $\deg^-(v) \ge 1$, a fila $Q$ esvazia prematuramente ($|\text{Ordem}_{\text{Kahn}}| < |V_M|$) e o SCADA-Core bloqueia o despacho do AGV acusando <strong>Erro de Ciclo / Deadlock Logístico</strong>.
           </p>
         </div>
       </article>

@@ -1,7 +1,7 @@
 /**
  * main.js - Visão-AGV / SCADA-Core Logístico
  * 
- * Projeto: Sistema de Controle Visão-AGV — Modo Follow-Me, Inspeção e Amostragem Química
+ * Projeto: Sistema de Controle Visão-AGV — Modo Follow-Me, Inspeção e Inspeção de Qualidade Robótica
  * Disciplina: ECAA08 - Automática / Sistemas Ciberfísicos
  * Instituição: UNIFEI - Universidade Federal de Itajubá
  * 
@@ -316,7 +316,7 @@ function initScadaSimulator() {
   }
   if (presetToxic) {
     presetToxic.addEventListener('click', () =>
-      applyPreset('Vazamento Tóxico de NH3 (AT-201 / R-04)', 85, 1.6, 42.0, 78, 35, false, false, false, false, false)
+      applyPreset('Vazamento Tóxico de VIB (AT-201 / R-04)', 85, 1.6, 42.0, 78, 35, false, false, false, false, false)
     );
   }
   if (presetBMS) {
@@ -331,7 +331,7 @@ function initScadaSimulator() {
   }
   if (presetSampling) {
     presetSampling.addEventListener('click', () =>
-      applyPreset('Amostragem Química Estacionária (Braço A-301)', 86, 1.4, 1.5, 90, 31, false, false, false, false, true)
+      applyPreset('Inspeção de Qualidade Robótica Estacionária (Braço A-301)', 86, 1.4, 1.5, 90, 31, false, false, false, false, true)
     );
   }
 
@@ -347,7 +347,7 @@ function initScadaSimulator() {
     if (chkRotorLock) chkRotorLock.checked = rotorLock;
     if (chkSamplingReq) chkSamplingReq.checked = samplingReq;
 
-    logConsole(`[PRESET] ${name} -> Conf=${cam101}%, Dist=${cam102}m, NH3=${at201}ppm, Bat=${bt201}%, BMS=${tempBms}°C`, 'info');
+    logConsole(`[PRESET] ${name} -> Conf=${cam101}%, Dist=${cam102}m, VIB=${at201}ppm, Bat=${bt201}%, BMS=${tempBms}°C`, 'info');
     updateSimulation();
   }
 
@@ -373,7 +373,7 @@ function initScadaSimulator() {
   function updateSimulation() {
     const conf = parseFloat(sliderCam101.value);
     const dist = parseFloat(sliderCam102.value);
-    const nh3 = parseFloat(sliderAT201.value);
+    const vib = parseFloat(sliderAT201.value);
     const soc = parseFloat(sliderBT201.value);
     const tempBms = sliderTempBMS ? parseFloat(sliderTempBMS.value) : 32.0;
 
@@ -386,14 +386,14 @@ function initScadaSimulator() {
     // Atualiza displays numéricos
     if (valCam101) valCam101.textContent = `${conf.toFixed(0)} %`;
     if (valCam102) valCam102.textContent = `${dist.toFixed(2)} m`;
-    if (valAT201) valAT201.textContent = `${nh3.toFixed(1)} ppm`;
+    if (valAT201) valAT201.textContent = `${vib.toFixed(1)} ppm`;
     if (valBT201) valBT201.textContent = `${soc.toFixed(0)} %`;
     if (valTempBMS) valTempBMS.textContent = `${tempBms.toFixed(0)} °C`;
 
     // 1. DISCRETIZAÇÃO DAS PROPOSIÇÕES ATÔMICAS (AULA 02)
     const c1 = conf > 50.0;       // CAM-101: Operador detectado (MobileNet V2 > 50%)
     const d1 = dist <= 0.50;      // CAM-102: Operador em zona de colisão (<= 0.50 m / BBox grande)
-    const g1 = nh3 >= 25.0;       // AT-201: Concentração de amônia crítica (>= 25 ppm)
+    const g1 = vib >= 25.0;       // AT-201: Concentração de vibração/guia crítica (>= 7.5 mm/s)
     const b1 = soc < 10.0;        // BT-201: Bateria em nível crítico (< 10%)
     const tempHigh = tempBms >= 60.0; // Sobreaquecimento BMS (>= 60 °C)
 
@@ -469,12 +469,12 @@ function initScadaSimulator() {
       });
     }
 
-    // R-04: SENSOR_GAS_NH3_HIGH (g1) -> ABORTAR_MISSAO_QUIMICA
+    // R-04: SENSOR_GAS_VIB_HIGH (g1) -> ABORTAR_MISSAO_INDUSTRIAL
     if (g1) {
       firedRules.push({
         id: 'R-04',
-        conseq: 'ABORTAR_MISSAO_QUIMICA',
-        desc: `Entrada em Zona de Vazamento Tóxico de Amônia (${nh3.toFixed(1)} ppm >= 25 ppm)`,
+        conseq: 'ABORTAR_MISSAO_INDUSTRIAL',
+        desc: `Entrada em Zona de Vazamento Tóxico de Vibração/Guia (${vib.toFixed(1)} ppm >= 7.5 mm/s)`,
         sev: 'CRÍTICA • Prio 9 • 200ms',
         pop: 'Recolher braço A-301, bloquear ignição e emitir alerta de evacuação do Setor 300.'
       });
@@ -549,7 +549,7 @@ function initScadaSimulator() {
       if (F || d1 || rotorLock || tempHigh) {
         sisStatus.innerHTML = `<span style="color:#ef4444; font-weight:bold;">🛑 INTERTRAVAMENTO ATUADO (TRAÇÃO BLOQUEADA / ALARME ATIVO)</span>`;
       } else if (a1) {
-        sisStatus.innerHTML = `<span style="color:#38bdf8; font-weight:bold;">🧪 COLETA QUÍMICA ESTACIONÁRIA (A-301 ESTENDIDO | M-301 PARADO)</span>`;
+        sisStatus.innerHTML = `<span style="color:#38bdf8; font-weight:bold;">🧪 COLETA INDUSTRIAL ESTACIONÁRIA (A-301 ESTENDIDO | M-301 PARADO)</span>`;
       } else if (m1) {
         sisStatus.innerHTML = `<span style="color:#10b981; font-weight:bold;">🟢 FOLLOW-ME OPERACIONAL (M-301 ATIVO | SEGUINDO OPERADOR)</span>`;
       } else {
@@ -581,7 +581,7 @@ function initScadaSimulator() {
       synAgvBeacon.setAttribute('fill', l1 ? '#ef4444' : '#334155');
     }
 
-    // Nuvem de Amônia NH3 (AT-201)
+    // Anomalia de Vibração/Obstáculo (VIB-201)
     if (synGasCloud) {
       synGasCloud.style.display = g1 ? 'block' : 'none';
     }
@@ -627,7 +627,7 @@ function initScadaSimulator() {
       synA301State.setAttribute('fill', a1 ? '#38bdf8' : '#475569');
     }
     if (synArmExt) {
-      // Estende o pistão até a válvula do tanque TK-301 se a1 = 1
+      // Estende o pistão até a válvula do tanque SUB-301 se a1 = 1
       synArmExt.setAttribute('x2', a1 ? '415' : '325');
       synArmExt.setAttribute('stroke', a1 ? '#38bdf8' : '#64748b');
     }
@@ -645,13 +645,13 @@ function initScadaSimulator() {
         synStatusText.textContent = 'ESTADO: PARADA DE EMERGÊNCIA (ESD-200)';
         synStatusText.setAttribute('fill', '#ef4444');
       } else if (g1) {
-        synStatusText.textContent = 'ESTADO: EVACUAÇÃO / BLOQUEIO POR NH3 TÓXICO';
+        synStatusText.textContent = 'ESTADO: BLOQUEIO DE ROTA / VIBRAÇÃO CRÍTICA';
         synStatusText.setAttribute('fill', '#ef4444');
       } else if (d1) {
         synStatusText.textContent = 'ESTADO: FREIO DE EMERGÊNCIA (ZONA DE COLISÃO)';
         synStatusText.setAttribute('fill', '#ef4444');
       } else if (a1) {
-        synStatusText.textContent = 'ESTADO: AMOSTRAGEM QUÍMICA ATIVA (A-301)';
+        synStatusText.textContent = 'ESTADO: INSPEÇÃO ROBÓTICA ATIVA (A-301)';
         synStatusText.setAttribute('fill', '#38bdf8');
       } else if (m1) {
         synStatusText.textContent = 'ESTADO: FOLLOW-ME ATIVO (TRAÇÃO PWM M-301)';

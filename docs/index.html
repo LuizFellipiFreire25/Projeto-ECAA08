@@ -37,7 +37,8 @@
         <li><a href="index.html" class="active">🏠 Início</a></li>
         <li><a href="etapa-01-logica.html">⚡ Etapa 01: Lógica (Disponível)</a></li>
         <li><a href="etapa-02-grafos.html">🕸️ Etapa 02: Grafos AGV (Disponível)</a></li>
-        <li><a href="planta-quimica.html">🏭 Layout Galpão & P&ID</a></li>
+        <li><a href="etapa-03-arvores.html">🌲 Etapa 03: Árvores (Disponível)</a></li>
+        <li><a href="planta-industrial.html">🏭 Layout Galpão & P&ID</a></li>
         <li><a href="diretrizes-github.html">🐙 GitHub & 5W2H</a></li>
       </ul>
       <div class="nav-controls">
@@ -53,7 +54,7 @@
       <span class="hero-tagline">Engenharia de Controle & Automação • UNIFEI • ECAA08</span>
       <h1 class="hero-title">SCADA-Core Automática: Sistema de Controle Visão-AGV</h1>
       <p class="hero-subtitle">
-        Integração rigorosa de <strong>Matemática Discreta</strong> (Lógica Formal, Sistemas Especialistas, Teoria dos Grafos, Árvores e Relações) e <strong>Visão Computacional (OpenCV MobileNet V2 — Modo Follow-Me)</strong> para navegação autônoma, inspeção e amostragem química segura em plantas industriais de fertilizantes NPK.
+        Integração rigorosa de <strong>Matemática Discreta</strong> (Lógica Formal, Sistemas Especialistas, Teoria dos Grafos, Árvores e Relações) e <strong>Visão Computacional (OpenCV MobileNet V2 — Modo Follow-Me)</strong> para navegação autônoma, inspeção e inspeção de qualidade robótica segura em plantas industriais de lotes logísticos AGV.
       </p>
       
       <div class="hero-meta">
@@ -75,7 +76,10 @@
         <a href="etapa-02-grafos.html" class="btn btn-primary" style="font-size: 1rem; padding: 0.85rem 1.6rem; background: linear-gradient(135deg, #059669, #10b981);">
           🕸️ Etapa 02: Grafos & Roteamento AGV →
         </a>
-        <a href="planta-quimica.html" class="btn btn-outline">
+        <a href="etapa-03-arvores.html" class="btn btn-primary" style="font-size: 1rem; padding: 0.85rem 1.6rem; background: linear-gradient(135deg, #d97706, #f59e0b);">
+          🌲 Etapa 03: Árvores & Simulador Multi-Modo →
+        </a>
+        <a href="planta-industrial.html" class="btn btn-outline">
           🏭 Ver Layout Galpão & P&ID ISA-5.1
         </a>
       </div>
@@ -87,9 +91,9 @@
 
     <!-- VISÃO GERAL DA ADAPTAÇÃO FOLLOW-ME -->
     <div class="callout callout-info" style="margin-bottom: 3.5rem;">
-      <div class="callout-title">🤖 Sobre o Projeto Visão-AGV (Adaptação Drone Follow-Me OpenCV para Planta Química)</div>
+      <div class="callout-title">🤖 Sobre o Projeto Visão-AGV (Adaptação Drone Follow-Me OpenCV para Planta Industrial AGV)</div>
       <p>
-        Este repositório implementa o núcleo computacional do <strong>SCADA-Core Automática</strong> aplicado a um <strong>AGV Logístico de Inspeção e Amostragem Química (Setor 300)</strong>. Adaptando a malha de controle proporcional do projeto <em>Drone Follow-Me com OpenCV</em> para o domínio terrestre industrial, o AGV rastreia o operador humano via <strong>MobileNet V2</strong> (<code>CAM-101</code> / <code>CAM-102</code>) controlando 3 eixos: <strong>Eixo X</strong> (Servo de Esterçamento), <strong>Eixo Z</strong> (Tração PWM <code>M-301</code>) e <strong>Eixo Y</strong> (Braço Robótico de Amostragem <code>A-301</code>), sob supervisão formal contra vazamentos de amônia $\text{NH}_3$ (<code>AT-201</code>) e falhas de bateria (<code>BT-201</code>).
+        Este repositório implementa o núcleo computacional do <strong>SCADA-Core Automática</strong> aplicado a um <strong>AGV Logístico de Inspeção e Inspeção de Qualidade Robótica (Setor 300)</strong>. Adaptando a malha de controle proporcional do projeto <em>Drone Follow-Me com OpenCV</em> para o domínio terrestre industrial, o AGV rastreia o operador humano via <strong>MobileNet V2</strong> (<code>CAM-101</code> / <code>CAM-102</code>) controlando 3 eixos: <strong>Eixo X</strong> (Servo de Esterçamento), <strong>Eixo Z</strong> (Tração PWM <code>M-301</code>) e <strong>Eixo Y</strong> (Braço Robótico de Amostragem <code>A-301</code>), sob supervisão formal contra vazamentos de vibração/guia $V_{\text{rms}}$ (<code>AT-201</code>) e falhas de bateria (<code>BT-201</code>).
       </p>
     </div>
 
@@ -133,7 +137,7 @@
           </div>
           <h3 class="card-title" style="color: #34d399;">🕸️ Etapa 02: Teoria dos Grafos & Navegação Autônoma de AGVs</h3>
           <p class="card-description">
-            Modelagem da malha de waypoints do galpão como dígrafo ponderado $G=(V, E, W)$, balanço de tráfego $B \cdot \vec{Q} = \vec{S}$, buscas BFS/DFS, menor rota via <strong>Dijkstra</strong> ($85\text{ m}$), desvio dinâmico de obstáculos ($W \to \infty$), patrulha euleriana via <strong>Hierholzer</strong>, coleta <strong>TSP (NN + 2-Opt)</strong> e <strong>DAG de Kahn</strong>.
+            Modelagem da malha de waypoints do galpão como dígrafo ponderado $G=(V, E, W)$, balanço de tráfego $B \cdot \vec{Q} = \vec{S}$, buscas BFS/DFS, menor rota via <strong>Dijkstra</strong> ($46{,}0\text{ m}$), desvio dinâmico de obstáculos ($W \to \infty$), patrulha euleriana via <strong>Hierholzer</strong>, coleta <strong>TSP (NN + 2-Opt)</strong> e <strong>DAG de Kahn</strong>.
           </p>
           <ul style="padding-left: 1.25rem; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.25rem;">
             <li>📽️ <strong>Apresentação:</strong> 10 slides executivos com matrizes e teoremas de grafos.</li>
@@ -147,23 +151,25 @@
           </div>
         </div>
 
-        <!-- CARD ETAPA 03: EM BREVE -->
-        <div class="card" style="opacity: 0.85;">
+        <!-- CARD ETAPA 03: DISPONÍVEL -->
+        <div class="card" style="border-color: #f59e0b; box-shadow: 0 0 15px rgba(245, 158, 11, 0.25);">
           <div class="card-header">
             <span class="module-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">Módulo 3 • Aulas 19 a 28</span>
-            <span style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; font-family: var(--font-mono);">⏳ EM BREVE</span>
+            <span style="background: #10b981; color: #ffffff; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; font-family: var(--font-mono);">✅ DISPONÍVEL AGORA</span>
           </div>
-          <h3 class="card-title">🌲 Etapa 03: Árvores & Gestão de Alarmes (ISA-18.2)</h3>
+          <h3 class="card-title" style="color: #fbbf24;">🌲 Etapa 03: Árvores, Navegação RRT, Behavior Trees & Diagnóstico do AGV</h3>
           <p class="card-description">
-            Hierarquia de ativos mecatrônicos ISA-95 do Visão-AGV, Árvores Binárias de Busca (BST) $O(\log n)$ para indexação de <em>Tags</em>, supressão inteligente de enxurradas de alarmes (<em>Alarm Flood</em>) e árvore de decisão de parada segura (ESD).
+            Infraestrutura MST (<strong>Kruskal e Prim</strong>, $72\text{ m}$ / $139\text{ m}$, $-51{,}9\%$), compressão <strong>Huffman</strong> ($76{,}30\%$), <strong>BST/AVL Auto-Balanceada</strong>, planejamento contínuo <strong>RRT</strong>, rede redundante <strong>STP/RSTP</strong>, concorrência em <strong>Redes de Petri</strong>, <strong>Behavior Trees (50 Hz)</strong>, percepção LiDAR com <strong>KD-Trees</strong> e <strong>Árvores de Decisão (ID3/CART)</strong>.
           </p>
-          <div class="callout callout-warning" style="margin: 0.75rem 0; padding: 0.6rem 0.9rem; font-size: 0.82rem;">
-            <strong>Previsão de Liberação:</strong> Aulas 19 a 28 conforme cronograma semestral.
-          </div>
+          <ul style="padding-left: 1.25rem; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+            <li>📽️ <strong>Apresentação:</strong> 12 slides interativos cobrindo as Aulas 19 a 28.</li>
+            <li>🎛️ <strong>Simulador Multi-Modo (5 Motores):</strong> MST Kruskal/Prim, Huffman + CRC-16, BST vs AVL, RRT + KD-Tree e Behavior Tree + ID3/CART.</li>
+            <li>📖 <strong>Aulas 19 a 27:</strong> Documentação em abas interativas com equações, diagramas e links para os notebooks.</li>
+          </ul>
           <div class="card-footer">
-            <button class="btn btn-outline" style="width: 100%; justify-content: center; opacity: 0.6; cursor: not-allowed;" disabled>
-              Disponível em Breve
-            </button>
+            <a href="etapa-03-arvores.html" class="btn btn-primary" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #d97706, #f59e0b);">
+              Acessar Etapa 03: Árvores & Simulador Multi-Modo →
+            </a>
           </div>
         </div>
 
@@ -173,9 +179,9 @@
             <span class="module-badge" style="background: rgba(168, 85, 247, 0.15); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3);">Módulo 4 • Aulas 29 a 32</span>
             <span style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; font-family: var(--font-mono);">⏳ EM BREVE</span>
           </div>
-          <h3 class="card-title">🔄 Etapa 04: Relações, Permissões RBAC & Grafcet</h3>
+          <h3 class="card-title">🔄 Etapa 04: Ordem Parcial, Warshall/Hopcroft & Relações Fuzzy no AGV</h3>
           <p class="card-description">
-            Matrizes booleanas de controle de acesso (RBAC), conjuntos parcialmente ordenados (POSETs e Diagramas de Hasse) e sequenciamento de missões de amostragem do AGV em Grafcet/SFC (IEC 61131-3).
+            Ordenação Topológica e Relações de Ordem Parcial (Diagramas de Hasse) na precedência de missões do AGV, Algoritmo de <strong>Warshall</strong> (Fecho Transitivo) / <strong>Hopcroft</strong> (Minimização de Autômatos) e Composição de <strong>Relações Fuzzy (Max-Min / Max-Produto)</strong> para controle e diagnóstico nebuloso.
           </p>
           <div class="callout callout-warning" style="margin: 0.75rem 0; padding: 0.6rem 0.9rem; font-size: 0.82rem;">
             <strong>Previsão de Liberação:</strong> Aulas 29 a 32 na reta final do semestre.
@@ -205,11 +211,11 @@
           </div>
 
           <div>
-            <h3 style="color: #10b981; margin-bottom: 0.5rem;">🏭 Layout do Galpão NPK & P&ID do Visão-AGV</h3>
+            <h3 style="color: #10b981; margin-bottom: 0.5rem;">🏭 Layout do Galpão AGV & P&ID do Visão-AGV</h3>
             <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">
-              Explore a adaptação dos 3 eixos do Drone Follow-Me OpenCV, o Diagrama P&ID oficial do AGV (Setor 300), as reações químicas de MAP/DAP e o catálogo de Tags ISA-5.1.
+              Explore a adaptação dos 3 eixos do Drone Follow-Me OpenCV, o Diagrama P&ID oficial do AGV (Setor 300), as reações industriais de MAP/DAP e o catálogo de Tags ISA-5.1.
             </p>
-            <a href="planta-quimica.html" class="btn btn-outline" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">
+            <a href="planta-industrial.html" class="btn btn-outline" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">
               Ver Layout do Galpão & P&ID →
             </a>
           </div>

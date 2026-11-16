@@ -60,15 +60,15 @@
       tag: 'AMO-301',
       desc: 'Coleta Braço A-301'
     },
-    'R-101': {
-      id: 'R-101',
-      label: 'R-101 (Reator NPK)',
+    'CEL-101': {
+      id: 'CEL-101',
+      label: 'CEL-101 (Célula de Montagem AGV)',
       x: 670,
       y: 75,
       type: 'reactor',
       layer: 'agv',
-      tag: 'R-101',
-      desc: 'Zona NH3 (AT-201)'
+      tag: 'CEL-101',
+      desc: 'Zona VIB (AT-201)'
     },
     'DEP-401': {
       id: 'DEP-401',
@@ -78,7 +78,7 @@
       type: 'logistic',
       layer: 'agv',
       tag: 'DEP-401',
-      desc: 'Expedição NPK Acabado'
+      desc: 'Expedição AGV Acabado'
     },
 
     // Camada Inferior do Fluxo de Processo / Cadeia de Suprimentos DAG (Aula 18)
@@ -112,15 +112,15 @@
       tag: 'MOEGA',
       desc: 'Dosagem Gravimétrica'
     },
-    'GRAN-201': {
-      id: 'GRAN-201',
-      label: 'Granulação & Secagem',
+    'USIN-201': {
+      id: 'USIN-201',
+      label: 'Usinagem CNC & Secagem',
       x: 610,
       y: 350,
       type: 'process',
       layer: 'dag',
-      tag: 'GRAN-201',
-      desc: 'Tambor Rotativo NPK'
+      tag: 'USIN-201',
+      desc: 'Tambor Rotativo AGV'
     },
     'DOCAS': {
       id: 'DOCAS',
@@ -140,9 +140,9 @@
     { id: 'e2', u: 'ST-01', v: 'ALM-201', weight: 12, tag: 'TAG-02', status: 'normal', bridge: false },
     { id: 'e3', u: 'DOC-101', v: 'ALM-201', weight: 15, tag: 'TAG-03', status: 'normal', bridge: false },
     { id: 'e4', u: 'ALM-201', v: 'AMO-301', weight: 20, tag: 'TAG-04', status: 'normal', bridge: true }, // Ponte Crítica (Tarjan)
-    { id: 'e5', u: 'AMO-301', v: 'R-101', weight: 18, tag: 'TAG-05', status: 'normal', bridge: false },
+    { id: 'e5', u: 'AMO-301', v: 'CEL-101', weight: 18, tag: 'TAG-05', status: 'normal', bridge: false },
     { id: 'e6', u: 'AMO-301', v: 'DEP-401', weight: 14, tag: 'TAG-06', status: 'normal', bridge: false },
-    { id: 'e7', u: 'R-101', v: 'DEP-401', weight: 25, tag: 'TAG-07', status: 'normal', bridge: false },
+    { id: 'e7', u: 'CEL-101', v: 'DEP-401', weight: 25, tag: 'TAG-07', status: 'normal', bridge: false },
     { id: 'e8', u: 'DEP-401', v: 'ST-01', weight: 30, tag: 'TAG-08', status: 'normal', bridge: false, curved: true }
   ];
 
@@ -150,30 +150,30 @@
   const DAG_FLOW_EDGES = [
     { id: 'd1', u: 'PORT', v: 'GALP_A', weight: 40, label: 'Recebimento Bruto' },
     { id: 'd2', u: 'GALP_A', v: 'MOEGA', weight: 35, label: 'Alimentação Silos' },
-    { id: 'd3', u: 'MOEGA', v: 'GRAN-201', weight: 45, label: 'Reação & Granulação' },
-    { id: 'd4', u: 'GRAN-201', v: 'DOCAS', weight: 40, label: 'Ensaque & Expedição' }
+    { id: 'd3', u: 'MOEGA', v: 'USIN-201', weight: 45, label: 'Montagem & Usinagem CNC' },
+    { id: 'd4', u: 'USIN-201', v: 'DOCAS', weight: 40, label: 'Ensaque & Expedição' }
   ];
 
   // Precedência Completa do DAG Multicamada (Aula 18 - Algoritmo de Kahn)
   const MATERIAL_DAG = [
     { u: 'PORT', v: 'GALP_A', label: 'Descarga de Matérias-Primas na Balança' },
-    { u: 'GALP_A', v: 'ALM-201', label: 'Triagem de Reagentes e Insumos Químicos' },
+    { u: 'GALP_A', v: 'ALM-201', label: 'Triagem de Reagentes e Insumos Industriais' },
     { u: 'ALM-201', v: 'MOEGA', label: 'Abastecimento dos Silos e Moega Dosadora' },
-    { u: 'MOEGA', v: 'R-101', label: 'Dosagem Gravimétrica para Neutralização NPK' },
-    { u: 'R-101', v: 'AMO-301', label: 'Coleta de Slurry pelo Braço Robótico A-301' },
-    { u: 'AMO-301', v: 'GRAN-201', label: 'Laudo Laboratorial Aprovado para Granulação' },
-    { u: 'GRAN-201', v: 'DEP-401', label: 'Transferência de Lotes NPK Ensacados' },
+    { u: 'MOEGA', v: 'CEL-101', label: 'Dosagem Gravimétrica para Neutralização AGV' },
+    { u: 'CEL-101', v: 'AMO-301', label: 'Coleta de Peça Inspecionada pelo Braço Robótico A-301' },
+    { u: 'AMO-301', v: 'USIN-201', label: 'Laudo Dimensional Aprovado para Usinagem CNC' },
+    { u: 'USIN-201', v: 'DEP-401', label: 'Transferência de Lotes Paletizados AGV' },
     { u: 'DEP-401', v: 'DOCAS', label: 'Ordem de Embarque Rodoviário Finalizada' }
   ];
 
   // Matriz Canônica de Distâncias Simétricas para o TSP (Aula 17: NN = 155.62m -> 2-Opt = 135.62m)
   const TSP_DIST_MATRIX = {
-    'ST-01':   { 'ST-01': 0,     'DOC-101': 10.0,  'ALM-201': 12.0,  'AMO-301': 32.0,  'R-101': 71.62, 'DEP-401': 47.62 },
-    'DOC-101': { 'ST-01': 10.0,  'DOC-101': 0,     'ALM-201': 15.0,  'AMO-301': 35.0,  'R-101': 55.0,  'DEP-401': 65.0  },
-    'ALM-201': { 'ST-01': 12.0,  'DOC-101': 15.0,  'ALM-201': 0,     'AMO-301': 20.0,  'R-101': 38.0,  'DEP-401': 34.0  },
-    'AMO-301': { 'ST-01': 32.0,  'DOC-101': 35.0,  'ALM-201': 20.0,  'AMO-301': 0,     'R-101': 18.0,  'DEP-401': 14.0  },
-    'R-101':   { 'ST-01': 71.62, 'DOC-101': 55.0,  'ALM-201': 38.0,  'AMO-301': 18.0,  'R-101': 0,     'DEP-401': 25.0  },
-    'DEP-401': { 'ST-01': 47.62, 'DOC-101': 65.0,  'ALM-201': 34.0,  'AMO-301': 14.0,  'R-101': 25.0,  'DEP-401': 0     }
+    'ST-01':   { 'ST-01': 0,     'DOC-101': 10.0,  'ALM-201': 12.0,  'AMO-301': 32.0,  'CEL-101': 71.62, 'DEP-401': 47.62 },
+    'DOC-101': { 'ST-01': 10.0,  'DOC-101': 0,     'ALM-201': 15.0,  'AMO-301': 35.0,  'CEL-101': 55.0,  'DEP-401': 65.0  },
+    'ALM-201': { 'ST-01': 12.0,  'DOC-101': 15.0,  'ALM-201': 0,     'AMO-301': 20.0,  'CEL-101': 38.0,  'DEP-401': 34.0  },
+    'AMO-301': { 'ST-01': 32.0,  'DOC-101': 35.0,  'ALM-201': 20.0,  'AMO-301': 0,     'CEL-101': 18.0,  'DEP-401': 14.0  },
+    'CEL-101':   { 'ST-01': 71.62, 'DOC-101': 55.0,  'ALM-201': 38.0,  'AMO-301': 18.0,  'CEL-101': 0,     'DEP-401': 25.0  },
+    'DEP-401': { 'ST-01': 47.62, 'DOC-101': 65.0,  'ALM-201': 34.0,  'AMO-301': 14.0,  'CEL-101': 25.0,  'DEP-401': 0     }
   };
 
   // -------------------------------------------------------------
@@ -204,7 +204,7 @@
     devices: {
       'CAM-101 (Follow-Me)': 'LOCK-OK',
       'CAM-102 (BBox)': 'LIVRE',
-      'AT-201 (NH3)': '8 ppm (OK)',
+      'VIB-201 (Vib)': '1.8 mm/s (OK)',
       'BT-201 (BMS)': '94% (25.2V)',
       'M-301 (Tração)': 'STANDBY',
       'Servo-X (Direção)': '0° (RETO)',
@@ -229,7 +229,7 @@
    */
   function runDijkstra(sourceId, targetId) {
     const t0 = performance.now();
-    const agvNodeIds = ['ST-01', 'DOC-101', 'ALM-201', 'AMO-301', 'R-101', 'DEP-401'];
+    const agvNodeIds = ['ST-01', 'DOC-101', 'ALM-201', 'AMO-301', 'CEL-101', 'DEP-401'];
     const dist = {};
     const prev = {};
     const visited = new Set();
@@ -314,7 +314,7 @@
   function runHierholzer() {
     const t0 = performance.now();
     const adj = {};
-    const agvNodeIds = ['ST-01', 'DOC-101', 'ALM-201', 'AMO-301', 'R-101', 'DEP-401'];
+    const agvNodeIds = ['ST-01', 'DOC-101', 'ALM-201', 'AMO-301', 'CEL-101', 'DEP-401'];
     agvNodeIds.forEach(id => { adj[id] = []; });
 
     // Grafo não-dirigido base dos corredores para varredura física de piso
@@ -378,7 +378,7 @@
    */
   function runTSP() {
     const t0 = performance.now();
-    const targets = ['ST-01', 'DOC-101', 'ALM-201', 'AMO-301', 'R-101', 'DEP-401'];
+    const targets = ['ST-01', 'DOC-101', 'ALM-201', 'AMO-301', 'CEL-101', 'DEP-401'];
     const n = targets.length;
 
     function dist(u, v) {
@@ -394,7 +394,7 @@
     }
 
     // 1. Nearest Neighbor partindo de ST-01
-    // Em AMO-301, escolhe DEP-401 (14m) antes de R-101 (18m) -> gera cruzamento (155.62m)
+    // Em AMO-301, escolhe DEP-401 (14m) antes de CEL-101 (18m) -> gera cruzamento (155.62m)
     const visited = new Set(['ST-01']);
     let current = 'ST-01';
     const nnTour = ['ST-01'];
@@ -420,7 +420,7 @@
     nnTour.push('ST-01');
     const nnCost = calcTourDist(nnTour); // 155.62 m
 
-    // 2. Otimização Local 2-Opt (desfaz o cruzamento invertendo [DEP-401, R-101] -> [R-101, DEP-401])
+    // 2. Otimização Local 2-Opt (desfaz o cruzamento invertendo [DEP-401, CEL-101] -> [CEL-101, DEP-401])
     let bestTour = [...nnTour];
     let improved = true;
 
@@ -578,10 +578,10 @@
       const crossLinks = [
         ['GALP_A', 'ALM-201'],
         ['ALM-201', 'MOEGA'],
-        ['MOEGA', 'R-101'],
-        ['R-101', 'AMO-301'],
-        ['AMO-301', 'GRAN-201'],
-        ['GRAN-201', 'DEP-401'],
+        ['MOEGA', 'CEL-101'],
+        ['CEL-101', 'AMO-301'],
+        ['AMO-301', 'USIN-201'],
+        ['USIN-201', 'DEP-401'],
         ['DEP-401', 'DOCAS']
       ];
       crossLinks.forEach(([uId, vId]) => {
@@ -736,7 +736,7 @@
             <rect x="${node.x - 42}" y="${node.y - 27}" width="84" height="54" rx="12"
                   fill="#0c2340" stroke="${stroke}" stroke-width="${strokeWidth}" />
             <text x="${node.x}" y="${node.y - 6}" fill="#ffffff" font-size="9.5" font-family="monospace" font-weight="bold" text-anchor="middle">⚗️ ${node.id}</text>
-            <text x="${node.x}" y="${node.y + 8}" fill="#38bdf8" font-size="7.5" font-family="monospace" text-anchor="middle">Reator NPK</text>
+            <text x="${node.x}" y="${node.y + 8}" fill="#38bdf8" font-size="7.5" font-family="monospace" text-anchor="middle">Célula de Montagem AGV</text>
             <text x="${node.x}" y="${node.y + 19}" fill="#fca5a5" font-size="6.8" font-family="monospace" text-anchor="middle">Sensor AT-201</text>
           </g>
         `;
@@ -884,16 +884,16 @@
       simState.kpi.decisionTimeMs = result.decisionTimeMs;
 
       const hasObstacle = simState.blockedEdges.size > 0;
-      const passesReactor = result.pathNodes.includes('R-101');
+      const passesReactor = result.pathNodes.includes('CEL-101');
       const passesDock = result.pathNodes.includes('DOC-101');
 
       // Atualiza telemetria dos sensores e atuadores embarcados do Visão-AGV
       simState.devices['CAM-101 (Follow-Me)'] = 'LOCK-OK (1.5m)';
       simState.devices['CAM-102 (BBox)'] = hasObstacle ? 'OBSTÁCULO (d1=1)' : 'LIVRE (d1=0)';
-      simState.devices['AT-201 (NH3)'] = passesReactor ? '18 ppm (MONIT.)' : '8 ppm (OK)';
+      simState.devices['VIB-201 (Vib)'] = passesReactor ? '18 ppm (MONIT.)' : '1.8 mm/s (OK)';
       simState.devices['BT-201 (BMS)'] = result.distance > 60 ? '89% (24.8V)' : '93% (25.1V)';
       simState.devices['M-301 (Tração)'] = 'ON (1.2 m/s)';
-      simState.devices['Servo-X (Direção)'] = passesReactor ? '+28° (DESVIO R-101)' : (passesDock ? '-24° (DESVIO DOC-101)' : '0° (NOMINAL)');
+      simState.devices['Servo-X (Direção)'] = passesReactor ? '+28° (DESVIO CEL-101)' : (passesDock ? '-24° (DESVIO DOC-101)' : '0° (NOMINAL)');
       simState.devices['A-301 (Braço)'] = 'RETRAÍDO (a1=0)';
       simState.devices['ALM-301 (Sirene)'] = hasObstacle ? 'BIP AVISO' : 'SILENTE';
 
@@ -923,7 +923,7 @@
 
       simState.devices['CAM-101 (Follow-Me)'] = 'HOLD';
       simState.devices['CAM-102 (BBox)'] = 'BLOQUEIO CRÍTICO';
-      simState.devices['AT-201 (NH3)'] = 'ALERTA SIS';
+      simState.devices['VIB-201 (Vib)'] = 'ALERTA SIS';
       simState.devices['BT-201 (BMS)'] = '92% (SAFE)';
       simState.devices['M-301 (Tração)'] = 'OFF (FREIO EMERG.)';
       simState.devices['Servo-X (Direção)'] = 'TRAVADO (0°)';
@@ -953,7 +953,7 @@
 
     simState.devices['CAM-101 (Follow-Me)'] = 'MODO INSPEÇÃO';
     simState.devices['CAM-102 (BBox)'] = 'SCAN PISO RFID';
-    simState.devices['AT-201 (NH3)'] = 'VARREDURA OK';
+    simState.devices['VIB-201 (Vib)'] = 'VARREDURA OK';
     simState.devices['BT-201 (BMS)'] = '86% (24.5V)';
     simState.devices['M-301 (Tração)'] = 'ON (0.9 m/s)';
     simState.devices['Servo-X (Direção)'] = 'MULTICURVA EULER';
@@ -983,7 +983,7 @@
 
     simState.devices['CAM-101 (Follow-Me)'] = 'LOCK-OK';
     simState.devices['CAM-102 (BBox)'] = 'LIVRE (d1=0)';
-    simState.devices['AT-201 (NH3)'] = '12 ppm (OK)';
+    simState.devices['VIB-201 (Vib)'] = '12 ppm (OK)';
     simState.devices['BT-201 (BMS)'] = '91% (+13% ECON.)';
     simState.devices['M-301 (Tração)'] = 'INTERTRAVADO NA COLETA';
     simState.devices['Servo-X (Direção)'] = 'CICLO 2-OPT';
@@ -1012,7 +1012,7 @@
 
     simState.devices['CAM-101 (Follow-Me)'] = 'SYNC SCADA';
     simState.devices['CAM-102 (BBox)'] = 'LIVRE';
-    simState.devices['AT-201 (NH3)'] = '9 ppm (OK)';
+    simState.devices['VIB-201 (Vib)'] = '9 ppm (OK)';
     simState.devices['BT-201 (BMS)'] = '95% (25.3V)';
     simState.devices['M-301 (Tração)'] = 'DESPACHO DAG';
     simState.devices['Servo-X (Direção)'] = 'ALINHADO';
@@ -1057,7 +1057,7 @@
       if (node) {
         simState.agvPosition = { x: node.x, y: node.y };
         if (isTspMode) {
-          const isSamplingStop = (currNodeId === 'AMO-301' || currNodeId === 'R-101' || currNodeId === 'ALM-201');
+          const isSamplingStop = (currNodeId === 'AMO-301' || currNodeId === 'CEL-101' || currNodeId === 'ALM-201');
           simState.devices['M-301 (Tração)'] = isSamplingStop ? 'OFF (PARADA COLETA)' : 'ON (1.2 m/s)';
           simState.devices['A-301 (Braço)'] = isSamplingStop ? `COLETA (${currNodeId})` : 'RETRAÍDO';
         }
@@ -1232,7 +1232,7 @@
 
         simState.devices['CAM-101 (Follow-Me)'] = 'LOCK-OK';
         simState.devices['CAM-102 (BBox)'] = 'LIVRE (d1=0)';
-        simState.devices['AT-201 (NH3)'] = '8 ppm (OK)';
+        simState.devices['VIB-201 (Vib)'] = '1.8 mm/s (OK)';
         simState.devices['BT-201 (BMS)'] = '94% (25.2V)';
         simState.devices['M-301 (Tração)'] = 'STANDBY';
         simState.devices['Servo-X (Direção)'] = '0° (RETO)';
@@ -1260,7 +1260,7 @@
       });
     }
 
-    // Cenário 2: Obstáculo no Corredor Direto TAG-06 (AMO-301 -> DEP-401) -> Desvio via R-101 (75m)
+    // Cenário 2: Obstáculo no Corredor Direto TAG-06 (AMO-301 -> DEP-401) -> Desvio via CEL-101 (75m)
     if (presetLeak) {
       presetLeak.addEventListener('click', () => {
         clearAllBlocks();
@@ -1270,7 +1270,7 @@
         simState.selectedSource = 'ST-01';
         simState.selectedTarget = 'DEP-401';
         simState.activeMode = 'leak';
-        logConsole('🔴 Cenário 2 [Obstáculo CAM-102]: Corredor direto TAG-06 (AMO-301 ➔ DEP-401) bloqueado! Recalculando desvio via R-101...');
+        logConsole('🔴 Cenário 2 [Obstáculo CAM-102]: Corredor direto TAG-06 (AMO-301 ➔ DEP-401) bloqueado! Recalculando desvio via CEL-101...');
         executeDijkstraRouting();
       });
     }
