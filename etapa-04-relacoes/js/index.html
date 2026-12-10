@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Etapa 04: Simulador Gráfico de Relações da Planta Visão-AGV | ECAA08 2026.2</title>
+  <link rel="icon" type="image/x-icon" href="https://transparencia.unifei.edu.br/wp-content/uploads/2023/09/cropped-simbolo_RGB-32x32.png" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Folha de Estilos Autocontida (100% dentro de etapa-04-relacoes/) -->
+  <link rel="stylesheet" href="css/simulador-relacoes.css">
+
+  <!-- MathJax 3 -->
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+
+  <div id="rel-toast-container"></div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="nav-brand">
+        <span class="scada-badge">SCADA-CORE</span>
+        <span>Visão-AGV • ECAA08</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html">🏠 Início</a></li>
+        <li><a href="../docs/etapa-01-logica.html">⚡ Etapa 01: Lógica</a></li>
+        <li><a href="../docs/etapa-02-grafos.html">🕸️ Etapa 02: Grafos</a></li>
+        <li><a href="../docs/etapa-03-arvores.html">🌲 Etapa 03: Árvores</a></li>
+        <li><a href="index.html" class="active">🔄 Etapa 04: Relações</a></li>
+        <li><a href="../docs/planta-industrial.html">🏭 Layout Galpão &amp; P&amp;ID</a></li>
+        <li><a href="../docs/diretrizes-github.html">🐙 GitHub &amp; 5W2H</a></li>
+      </ul>
+      <div class="nav-controls">
+        <button id="theme-toggle" class="theme-toggle-btn" title="Alternar Modo Escuro/Claro">☀️</button>
+        <button id="mobile-menu-btn" class="mobile-menu-btn">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO HEADER -->
+  <header class="hero-section">
+    <div class="hero-container">
+      <span class="hero-tagline">Módulo 4 • Relações Binárias, Ordem Parcial &amp; Ordem Total • ECAA08</span>
+      <h1 class="hero-title">🔄 Simulador Gráfico de Relações da Planta Visão-AGV</h1>
+      <p class="hero-subtitle">
+        Modelagem gráfica interativa de <strong>estações, máquinas, sensores e estados operacionais do Visão-AGV</strong> como vértices ($A$) e <strong>corredores, precedências e transições direcionadas</strong> como arestas ($R \subseteq A \times A$), com verificação em tempo real de <strong>Reflexividade, Simetria, Antissimetria, Transitividade, Ordem Parcial e Ordem Total</strong>.
+      </p>
+      <div class="hero-meta">
+        <span>🚜 <strong>Contexto:</strong> Galpão Logístico &amp; Manufatura Visão-AGV</span>
+        <span>📐 <strong>Propriedades:</strong> Reflexiva • Simétrica • Antissimétrica • Transitiva</span>
+        <span>🏆 <strong>Classificações:</strong> Ordem Parcial (POSET/Hasse) • Ordem Total • Equivalência</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN SIMULATOR WORKSPACE -->
+  <main class="main-container">
+
+    <!-- CENÁRIOS PREDEFINIDOS DO VISÃO-AGV -->
+    <section class="rel-panel" style="margin-bottom: 1.25rem;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.6rem; margin-bottom:0.65rem;">
+        <div>
+          <span style="font-family:var(--font-mono); font-size:0.72rem; color:#c084fc; font-weight:800; text-transform:uppercase;">Cenários Reais do Sistema Visão-AGV</span>
+          <h2 id="rel-scenario-title" style="font-size:1.15rem; margin:0.15rem 0 0; color:#f8fafc;">Malha Logística do Galpão Visão-AGV</h2>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button type="button" class="rel-mini-btn" id="btn-rel-undo" title="Desfazer última alteração">↩ Desfazer</button>
+          <button type="button" class="rel-mini-btn" id="btn-rel-layout" title="Reorganizar vértices em anel">🧭 Reorganizar Layout</button>
+          <button type="button" class="rel-mini-btn" id="btn-rel-export" title="Baixar JSON do modelo atual">📤 Exportar JSON</button>
+        </div>
+      </div>
+      <p id="rel-scenario-subtitle" style="font-size:0.84rem; color:#94a3b8; margin-bottom:0.85rem;"></p>
+
+      <div class="rel-presets-bar">
+        <button type="button" class="rel-preset-btn active" data-preset="malha-agv">🏭 Malha Galpão AGV</button>
+        <button type="button" class="rel-preset-btn" data-preset="ordem-parcial">📐 Ordem Parcial (Precedência Missão)</button>
+        <button type="button" class="rel-preset-btn" data-preset="ordem-total">🏆 Ordem Total (Partida Segura)</button>
+        <button type="button" class="rel-preset-btn" data-preset="equivalencia">🧩 Equivalência (Zonas Patrulha)</button>
+        <button type="button" class="rel-preset-btn" data-preset="estados-agv">🤖 Estados Operacionais (SFC)</button>
+        <button type="button" class="rel-preset-btn" data-preset="vazio">✨ Galpão em Branco</button>
+      </div>
+    </section>
+
+    <!-- ÁREA PRINCIPAL: GRAFO SVG (ESQUERDA) + VERIFICAÇÃO EM TEMPO REAL (DIREITA) -->
+    <section class="rel-layout" style="margin-bottom: 1.25rem;">
+
+      <!-- COLUNA ESQUERDA: CANVAS SVG INTERATIVO + FORMULÁRIOS -->
+      <div class="rel-panel">
+        <div class="rel-toolbar">
+          <div class="rel-toolbar-group">
+            <button type="button" class="rel-mode-btn active" data-mode="connect" title="Arraste nós ou clique Origem → Destino para conectar">🔗 Conectar / Mover</button>
+            <button type="button" class="rel-mode-btn" data-mode="add-node" title="Clique no mapa para inserir um novo vértice">➕ Clicar p/ Novo Vértice</button>
+            <button type="button" class="rel-mode-btn" data-mode="delete" title="Clique em um vértice ou seta para remover">🗑️ Remover</button>
+          </div>
+          <div class="rel-toolbar-group">
+            <button type="button" class="rel-mini-btn" id="btn-toggle-hasse" title="Disponível quando a relação for Ordem Parcial">📐 Vista Diagrama de Hasse</button>
+            <label style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.75rem; font-family:var(--font-mono); color:#cbd5e1; cursor:pointer;">
+              <input type="checkbox" id="chk-show-labels" checked> Rótulos
+            </label>
+          </div>
+        </div>
+
+        <div class="rel-canvas-wrap">
+          <svg id="rel-graph-svg" viewBox="0 0 880 490" aria-label="Grafo direcionado de relações da planta Visão-AGV"></svg>
+        </div>
+
+        <div class="rel-legend">
+          <span><i class="rel-dot" style="background:#38bdf8;"></i> Seta Unidirecional</span>
+          <span><i class="rel-dot" style="background:#c084fc;"></i> Par Bidirecional (Simétrico)</span>
+          <span><i class="rel-dot" style="background:#34d399;"></i> Auto-laço Reflexivo (↺)</span>
+          <span><i class="rel-dot" style="background:#f59e0b;"></i> Tracejado Âmbar: Aresta Faltante</span>
+          <span><i class="rel-dot" style="background:#fb7185;"></i> Vermelho: Violação</span>
+        </div>
+
+        <div id="rel-inspector-bar" class="rel-inspector"></div>
+
+        <!-- Formulários de Inclusão Dinâmica -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:0.85rem; margin-top:0.9rem;">
+          <div style="background:#071122; border:1px solid #1e3a5f; border-radius:10px; padding:0.8rem;">
+            <div style="font-family:var(--font-mono); font-size:0.78rem; font-weight:800; color:#38bdf8; margin-bottom:0.55rem;">
+              ➕ Incluir Novo Vértice (Estação / Máquina / Estado)
+            </div>
+            <div class="rel-form-grid" style="margin-bottom:0.5rem;">
+              <div>
+                <label class="rel-label" for="inp-node-tag">TAG do Vértice</label>
+                <input id="inp-node-tag" class="rel-input" type="text" placeholder="Ex: SUB-301" maxlength="12">
+              </div>
+              <div>
+                <label class="rel-label" for="inp-node-cat">Categoria AGV</label>
+                <select id="inp-node-cat" class="rel-select">
+                  <option value="station">📍 Estação / Doca</option>
+                  <option value="machine">⚙️ Célula / CNC</option>
+                  <option value="state">🔄 Estado Operacional</option>
+                  <option value="sensor">📡 Sensor / LiDAR / IA</option>
+                  <option value="actuator">🦾 Atuador / Braço</option>
+                  <option value="safety">🛡️ Segurança / E-Stop</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-bottom:0.55rem;">
+              <label class="rel-label" for="inp-node-label">Descrição Curta</label>
+              <input id="inp-node-label" class="rel-input" type="text" placeholder="Ex: Recarga Rápida" maxlength="22">
+            </div>
+            <button type="button" id="btn-add-node" class="rel-fix-btn" style="width:100%; padding:0.48rem; font-size:0.78rem;">
+              + Adicionar Vértice à Planta
+            </button>
+          </div>
+
+          <div style="background:#071122; border:1px solid #1e3a5f; border-radius:10px; padding:0.8rem;">
+            <div style="font-family:var(--font-mono); font-size:0.78rem; font-weight:800; color:#c084fc; margin-bottom:0.55rem;">
+              ➡️ Incluir Nova Aresta / Conexão (u → v)
+            </div>
+            <div class="rel-form-grid" style="margin-bottom:0.5rem;">
+              <div>
+                <label class="rel-label" for="inp-edge-from">Origem (u)</label>
+                <select id="inp-edge-from" class="rel-select"></select>
+              </div>
+              <div>
+                <label class="rel-label" for="inp-edge-to">Destino (v)</label>
+                <select id="inp-edge-to" class="rel-select"></select>
+              </div>
+            </div>
+            <div class="rel-form-grid" style="margin-bottom:0.55rem;">
+              <div>
+                <label class="rel-label" for="inp-edge-label">Rótulo (Opcional)</label>
+                <input id="inp-edge-label" class="rel-input" type="text" placeholder="Ex: TAG-09 (16m)" maxlength="18">
+              </div>
+              <div>
+                <label class="rel-label" for="inp-edge-type">Tipo de Enlace</label>
+                <select id="inp-edge-type" class="rel-select">
+                  <option value="corredor">Corredor AGV</option>
+                  <option value="precedencia">Precedência (⪯)</option>
+                  <option value="transicao">Transição Estado</option>
+                  <option value="scada">Enlace SCADA</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+              <button type="button" id="btn-add-edge" class="rel-fix-btn" style="flex:1; padding:0.45rem; background:linear-gradient(135deg,#0284c7,#06b6d4); border-color:#38bdf8;">+ Seta (u→v)</button>
+              <button type="button" id="btn-add-bidir" class="rel-fix-btn" style="flex:1; padding:0.45rem; background:linear-gradient(135deg,#7e22ce,#a855f7); border-color:#c084fc;">⇄ Bidirecional</button>
+              <button type="button" id="btn-add-loop" class="rel-fix-btn" style="padding:0.45rem 0.65rem;">↺ Laço</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUNA DIREITA: VERIFICAÇÃO FORMAL EM TEMPO REAL -->
+      <div class="rel-panel">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.65rem;">
+          <h3 style="margin:0; font-size:1rem; color:#f8fafc;">📊 Verificação em Tempo Real</h3>
+          <span style="font-family:var(--font-mono); font-size:0.7rem; color:#34d399; background:rgba(16,185,129,0.14); border:1px solid #10b981; padding:0.15rem 0.5rem; border-radius:999px;">
+            ● LIVE ENGINE
+          </span>
+        </div>
+
+        <div id="rel-classification-banner"></div>
+
+        <div style="font-family:var(--font-mono); font-size:0.72rem; color:#94a3b8; text-transform:uppercase; font-weight:700; margin:0.75rem 0 0.45rem;">
+          Propriedades da Relação R ⊆ A × A (clique para inspecionar no grafo)
+        </div>
+        <div id="rel-properties-list" style="display:flex; flex-direction:column; gap:0.55rem;"></div>
+
+        <div style="margin-top:0.8rem; padding-top:0.75rem; border-top:1px solid #1e3a5f;">
+          <div style="font-family:var(--font-mono); font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:0.45rem;">
+            Quadro-Resumo de Classificações
+          </div>
+          <div id="rel-extra-props" style="display:flex; flex-wrap:wrap; gap:0.4rem;"></div>
+        </div>
+
+        <div style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px solid #1e3a5f;">
+          <div style="font-family:var(--font-mono); font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:0.45rem;">
+            Fechos Automáticos &amp; Manutenção do Grafo
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+            <button type="button" id="btn-closure-ref" class="rel-mini-btn">↺ Fecho Reflexivo</button>
+            <button type="button" id="btn-closure-sym" class="rel-mini-btn">⇄ Fecho Simétrico</button>
+            <button type="button" id="btn-closure-trans" class="rel-mini-btn">⚡ Fecho Warshall</button>
+            <button type="button" id="btn-rel-clear-edges" class="rel-mini-btn rel-mini-danger">🧹 Limpar Arestas</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAINEL INFERIOR EM ABAS -->
+    <section class="rel-panel" style="margin-bottom: 1.5rem;">
+      <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:1rem; border-bottom:1px solid #1e3a5f; padding-bottom:0.75rem;">
+        <button type="button" class="rel-detail-tab-btn active" data-tab="matrix">🧮 Matriz Booleana M<sub>R</sub> (Interativa)</button>
+        <button type="button" class="rel-detail-tab-btn" data-tab="pairs">🧾 Conjunto de Pares R ⊆ A × A</button>
+        <button type="button" class="rel-detail-tab-btn" data-tab="warshall">⚡ Fecho Transitivo de Warshall (M<sub>R</sub><sup>+</sup>)</button>
+        <button type="button" class="rel-detail-tab-btn" data-tab="quiz">🎯 Autoavaliação AGV (4 Desafios)</button>
+      </div>
+
+      <div id="rel-tab-matrix" class="rel-detail-pane active"></div>
+      <div id="rel-tab-pairs" class="rel-detail-pane"></div>
+      <div id="rel-tab-warshall" class="rel-detail-pane"></div>
+      <div id="rel-tab-quiz" class="rel-detail-pane"></div>
+    </section>
+
+    <!-- FUNDAMENTAÇÃO MATEMÁTICA -->
+    <section class="rel-panel">
+      <h3 style="margin-top:0; color:#38bdf8; font-size:1.05rem;">📘 Fundamentação Matemática — Relações Binárias na Automação do Visão-AGV</h3>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:0.85rem; margin-top:0.8rem;">
+        <div style="background:#071122; border:1px solid #1e3a5f; border-radius:10px; padding:0.85rem;">
+          <strong style="color:#34d399; font-size:0.88rem;">1. Reflexiva &amp; Auto-laços</strong>
+          <p style="font-size:0.8rem; color:#cbd5e1; margin:0.35rem 0 0;">
+            $\forall x \in A,\ (x,x) \in R$. No Visão-AGV, representa a permissão de permanência segura em cada estação (espera/recarga) ou a autorreflexividade na precedência ($x \preceq x$).
+          </p>
+        </div>
+        <div style="background:#071122; border:1px solid #1e3a5f; border-radius:10px; padding:0.85rem;">
+          <strong style="color:#c084fc; font-size:0.88rem;">2. Simétrica vs. Antissimétrica</strong>
+          <p style="font-size:0.8rem; color:#cbd5e1; margin:0.35rem 0 0;">
+            <strong>Simétrica:</strong> corredores de mão dupla ($x \leftrightarrow y$). <strong>Antissimétrica:</strong> fluxos unidirecionais e hierarquias de pré-requisito sem laço mútuo entre elementos distintos.
+          </p>
+        </div>
+        <div style="background:#071122; border:1px solid #1e3a5f; border-radius:10px; padding:0.85rem;">
+          <strong style="color:#fbbf24; font-size:0.88rem;">3. Transitiva &amp; Warshall</strong>
+          <p style="font-size:0.8rem; color:#cbd5e1; margin:0.35rem 0 0;">
+            $(x,y)\land(y,z) \implies (x,z)$. O Algoritmo de Warshall computa em $\mathcal{O}(|V|^3)$ o fecho transitivo $M_R^+$, auditando alcançabilidade global entre estações do galpão.
+          </p>
+        </div>
+        <div style="background:#071122; border:1px solid #1e3a5f; border-radius:10px; padding:0.85rem;">
+          <strong style="color:#38bdf8; font-size:0.88rem;">4. Ordem Parcial vs. Ordem Total</strong>
+          <p style="font-size:0.8rem; color:#cbd5e1; margin:0.35rem 0 0;">
+            <strong>Ordem Parcial (POSET):</strong> Reflexiva + Antissimétrica + Transitiva (permite subtarefas paralelas como Tração e Esterçamento). <strong>Ordem Total:</strong> todo par de elementos é comparável (sequência linear estrita).
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>© 2026.2 ECAA08 Automática • Grupo 1 (Luiz Fellipi, Daniel Melo, Vinicius Kody, Vinicius Resende) • UNIFEI.</p>
+  </footer>
+
+  <!-- Tema & Menu Mobile embutidos (zero dependência externa) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const tbtn = document.getElementById('theme-toggle');
+      if (tbtn) {
+        tbtn.addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+          const nxt = cur === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', nxt);
+          tbtn.textContent = nxt === 'dark' ? '☀️' : '🌙';
+        });
+      }
+      const mbtn = document.getElementById('mobile-menu-btn');
+      const nav = document.querySelector('.nav-links');
+      if (mbtn && nav) mbtn.addEventListener('click', () => nav.classList.toggle('open'));
+    });
+  </script>
+
+  <!-- Scripts Modulares da Etapa 04 (100% dentro de etapa-04-relacoes/js/) -->
+  <script src="js/01-modelos-e-motor.js"></script>
+  <script src="js/02-renderizador-svg.js"></script>
+  <script src="js/03-controlador-e-fechos.js"></script>
+  <script src="js/04-paineis-e-matriz.js"></script>
+</body>
+</html>
